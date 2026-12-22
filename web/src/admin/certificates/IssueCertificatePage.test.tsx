@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ToastProvider } from '@/components';
+import i18n from '@/i18n';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderWithProviders } from '@/test/render';
 import { server, setupMswServer } from '@/test/server';
@@ -312,6 +313,14 @@ describe('IssueCertificatePage', () => {
     expect(screen.getByLabelText(/^Subject/)).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('Some texts do not fit the template');
     expect(screen.getByLabelText(/^Email address/)).not.toHaveAttribute('aria-invalid');
+
+    // The server text follows the language switcher.
+    await act(() => i18n.changeLanguage('az'));
+    expect(await screen.findByLabelText(/^Sahibinin adı/)).toHaveAccessibleDescription(
+      /Mətn ən kiçik ölçüdə \(14 pt\) 3 sətir tutur/,
+    );
+    expect(screen.queryByText(/Text needs/)).not.toBeInTheDocument();
+    await act(() => i18n.changeLanguage('en'));
   });
 
   it.each(['TEMPLATE_MISMATCH', 'TEMPLATE_NOT_FOUND', 'EVENT_ORG_MISMATCH'])(

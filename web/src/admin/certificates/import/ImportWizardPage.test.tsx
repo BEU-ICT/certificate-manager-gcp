@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { I18nextProvider } from 'react-i18next';
@@ -245,7 +245,7 @@ describe('ImportWizardPage', () => {
         ? errorBody(422, 'BULK_INVALID', [
             {
               path: 'items[17].ownerName',
-              message: 'Name does not fit',
+              message: 'Text needs 3 lines at the minimum size 14 pt but the field allows 2',
               code: 'TEXT_DOES_NOT_FIT',
             },
           ])
@@ -257,7 +257,11 @@ describe('ImportWizardPage', () => {
     await user.click(startButton());
     // Chunk 2 starts at sheet row 502; item 17 is row 502 + 17 = 519.
     const exclude = await screen.findByRole('checkbox', { name: /Exclude row 519 \(Person 518\)/ });
-    expect(screen.getByText(/Name does not fit/)).toBeInTheDocument();
+    expect(screen.getByText(/Text needs 3 lines/)).toBeInTheDocument();
+    await act(() => i18n.changeLanguage('az'));
+    expect(screen.getByText(/Mətn ən kiçik ölçüdə \(14 pt\) 3 sətir tutur/)).toBeInTheDocument();
+    expect(screen.queryByText(/Text needs/)).not.toBeInTheDocument();
+    await act(() => i18n.changeLanguage('en'));
     await user.click(exclude);
     await user.click(screen.getByRole('button', { name: 'Resume import' }));
     expect(await screen.findByText(/Created certificates: 599/)).toBeInTheDocument();

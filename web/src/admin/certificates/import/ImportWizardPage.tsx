@@ -17,6 +17,7 @@ import { codePointLength, normalizeText, SUBJECT_MAX } from '@/lib/certificateCo
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
 import { formatDate, formatNumber } from '@/lib/format';
 import { OrganizationSelect } from '../../events/OrganizationSelect';
+import { serverMessage } from '../../server-messages';
 import { EventSelect } from '../../templates/EventSelect';
 import { useTemplateOptions } from '../issue-api';
 import { localDay } from '../issue-form';
@@ -75,7 +76,7 @@ interface ChunkView {
 
 type Failure =
   | { kind: 'invalid'; general: string[] }
-  | { kind: 'api'; code: string; message: string | undefined }
+  | { kind: 'api'; code: string; messages: string[] }
   | { kind: 'unknown' };
 
 interface Summary {
@@ -228,7 +229,7 @@ export default function ImportWizardPage() {
   }
 
   const issueText = (issue: RowIssue): string => {
-    if (issue.serverMessage !== undefined) return issue.serverMessage;
+    if (issue.serverMessage !== undefined) return serverMessage(t, issue.serverMessage);
     const max = issue.max ?? 0;
     switch (issue.code) {
       case 'required':
@@ -447,7 +448,7 @@ export default function ImportWizardPage() {
     setFailure({
       kind: 'api',
       code: error.code,
-      message: error.details?.map((d) => d.message).join(' '),
+      messages: (error.details ?? []).map((d) => d.message),
     });
   }
 
@@ -896,12 +897,16 @@ function SubmitPanel({
         {failure.kind === 'invalid' && failure.general.length > 0 ? (
           <ul className="list-disc pl-5 font-normal">
             {failure.general.map((m) => (
-              <li key={m}>{m}</li>
+              <li key={m}>{serverMessage(t, m)}</li>
             ))}
           </ul>
         ) : null}
-        {failure.kind === 'api' && failure.message ? (
-          <p className="font-normal">{failure.message}</p>
+        {failure.kind === 'api' && failure.messages.length > 0 ? (
+          <ul className="list-disc pl-5 font-normal">
+            {failure.messages.map((m, index) => (
+              <li key={`${m}-${String(index)}`}>{serverMessage(t, m)}</li>
+            ))}
+          </ul>
         ) : null}
         {pinnedCount > 0 ? (
           <p className="font-normal">{t('certificates.importWizard.failure.pinned')}</p>

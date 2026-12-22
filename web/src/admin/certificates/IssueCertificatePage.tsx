@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type FieldError } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { isApiError, type ApiError } from '@/api';
@@ -16,6 +16,7 @@ import {
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
 import { formatDate } from '@/lib/format';
 import { OrganizationSelect } from '../events/OrganizationSelect';
+import { serverMessage } from '../server-messages';
 import { EventSelect } from '../templates/EventSelect';
 import type { CertificateDetail } from './api';
 import { useIssueCertificate, useTemplateOptions, type IssueCertificateBody } from './issue-api';
@@ -280,6 +281,11 @@ export default function IssueCertificatePage() {
 
   if (issued) return <SuccessPanel certificate={issued} onAnother={another} />;
 
+  // Server texts are stored as sent and localized here, so they follow the language switcher.
+  const fieldError = (error: Pick<FieldError, 'type' | 'message'> | undefined) =>
+    error?.message && error.type === 'server' ? serverMessage(t, error.message) : error?.message;
+  const typeError = fieldError(errors.type);
+
   const pending = issue.isPending;
   const owner = codePointLength(normalizeText(values.ownerName ?? ''));
   const subject = codePointLength(normalizeText(values.subject ?? ''));
@@ -301,7 +307,7 @@ export default function IssueCertificatePage() {
           placeholder={t('certificates.issueForm.fields.organizationPlaceholder')}
           required
           value={organizationId}
-          error={errors.organizationId?.message}
+          error={fieldError(errors.organizationId)}
           onChange={(value) => setTarget('organizationId', value)}
         />
         <EventSelect
@@ -310,7 +316,7 @@ export default function IssueCertificatePage() {
           required
           organizationId={organizationId}
           value={eventId}
-          error={errors.eventId?.message}
+          error={fieldError(errors.eventId)}
           onChange={(value) => setTarget('eventId', value)}
         />
         <Select
@@ -319,7 +325,7 @@ export default function IssueCertificatePage() {
           required
           value={type}
           options={CERTIFICATE_TYPES.map((x) => ({ value: x, label: certificateTypeLabel(t, x) }))}
-          {...(errors.type?.message ? { error: errors.type.message } : {})}
+          {...(typeError ? { error: typeError } : {})}
           onChange={(event) => setTarget('type', event.target.value)}
         />
         <div className="flex flex-col gap-2">
@@ -356,7 +362,7 @@ export default function IssueCertificatePage() {
           required
           autoComplete="off"
           hint={t('certificates.issueForm.counter', { current: owner, max: OWNER_NAME_MAX })}
-          error={errors.ownerName?.message}
+          error={fieldError(errors.ownerName)}
           {...register('ownerName')}
         />
         <TextField
@@ -364,7 +370,7 @@ export default function IssueCertificatePage() {
           type="email"
           autoComplete="off"
           hint={t('certificates.issueForm.emailHint')}
-          error={errors.email?.message}
+          error={fieldError(errors.email)}
           {...register('email')}
         />
         <TextField
@@ -372,20 +378,22 @@ export default function IssueCertificatePage() {
           required
           autoComplete="off"
           hint={t('certificates.issueForm.counter', { current: subject, max: SUBJECT_MAX })}
-          error={errors.subject?.message}
+          error={fieldError(errors.subject)}
           {...register('subject')}
         />
         <SkillsInput
           label={t('certificates.issueForm.fields.skills')}
           value={skills}
-          error={errors.skills?.message ?? errors.skills?.root?.message}
+          error={
+            fieldError(errors.skills as FieldError | undefined) ?? errors.skills?.root?.message
+          }
           onChange={(next) => setValue('skills', next, { shouldDirty: true })}
         />
         <DatePicker
           label={t('certificates.issueForm.fields.issuedAt')}
           required
           max={localDay()}
-          error={errors.issuedDate?.message}
+          error={fieldError(errors.issuedDate)}
           {...register('issuedDate')}
         />
         <div>
@@ -408,7 +416,7 @@ function FailureAlert({ failure }: { failure: Failure }) {
         {failure.messages.length > 0 ? (
           <ul className="mt-1 list-disc pl-5 font-normal">
             {failure.messages.map((m) => (
-              <li key={m}>{m}</li>
+              <li key={m}>{serverMessage(t, m)}</li>
             ))}
           </ul>
         ) : null}
