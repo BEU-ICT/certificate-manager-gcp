@@ -63,7 +63,10 @@ export function CreateEventDialog({
 
   const nameField = register('name', {
     onChange: (event: { target: { value: string } }) => {
-      if (!slugEdited) setValue('slug', slugify(event.target.value));
+      if (!slugEdited) {
+        // Setting a value does not re-check it: do that while an error is shown.
+        setValue('slug', slugify(event.target.value), { shouldValidate: Boolean(errors.slug) });
+      }
       setSuggestion(null);
     },
   });

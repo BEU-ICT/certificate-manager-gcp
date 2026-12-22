@@ -302,6 +302,22 @@ describe('create dialog', () => {
     expect(posted).toBe(false);
   });
 
+  it('clears the slug error when the name fills the slug in', async () => {
+    server.use(
+      orgsHandler(),
+      http.get(LIST, () => HttpResponse.json({ items: [], nextCursor: null })),
+    );
+    renderPage();
+    const dialog = await openCreate();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await within(dialog).findByText('Enter a slug')).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), 'QA Event');
+    const slug = within(dialog).getByLabelText(/^Slug/);
+    expect(slug).toHaveValue('qa-event');
+    await waitFor(() => expect(slug).toBeValid());
+    expect(within(dialog).queryByText('Enter a slug')).not.toBeInTheDocument();
+  });
+
   it('offers the suggestion on SLUG_TAKEN and resubmits with it', async () => {
     const bodies: { slug: string }[] = [];
     server.use(

@@ -175,6 +175,46 @@ describe('create dialog', () => {
     expect(await screen.findByText('Organization "Acme" created')).toBeInTheDocument();
     expect(bodies.map((b) => b.slug)).toEqual(['acme', 'acme-2']);
   });
+
+  it('clears the slug error when the name fills the slug in', async () => {
+    server.use(http.get(LIST, () => HttpResponse.json({ items: [], nextCursor: null })));
+    renderPage();
+    const dialog = await openCreate();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await within(dialog).findByText('Enter a slug')).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), 'QA Org');
+    const slug = within(dialog).getByLabelText(/^Slug/);
+    expect(slug).toHaveValue('qa-org');
+    await waitFor(() => expect(slug).toBeValid());
+    expect(within(dialog).queryByText('Enter a slug')).not.toBeInTheDocument();
+  });
+
+  it('clears SLUG_TAKEN when a new name changes the slug, but not when the slug is kept', async () => {
+    server.use(
+      http.get(LIST, () => HttpResponse.json({ items: [], nextCursor: null })),
+      http.post(LIST, () => error(409, 'CONFLICT', [{ path: 'slug', message: 'SLUG_TAKEN' }])),
+    );
+    renderPage();
+    const dialog = await openCreate();
+    const name = within(dialog).getByLabelText(/^Name/);
+    const slug = within(dialog).getByLabelText(/^Slug/);
+    await userEvent.type(name, 'Acme');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await within(dialog).findByText('This slug is already taken')).toBeInTheDocument();
+    await userEvent.type(name, ' Two');
+    expect(slug).toHaveValue('acme-two');
+    await waitFor(() => expect(slug).toBeValid());
+    expect(within(dialog).queryByText('This slug is already taken')).not.toBeInTheDocument();
+
+    // A slug typed by hand no longer follows the name, so its error stays.
+    await userEvent.clear(slug);
+    await userEvent.type(slug, 'acme');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await within(dialog).findByText('This slug is already taken')).toBeInTheDocument();
+    await userEvent.type(name, ' Three');
+    expect(slug).toHaveValue('acme');
+    expect(slug).toBeInvalid();
+  });
 });
 
 describe('rename and delete', () => {
