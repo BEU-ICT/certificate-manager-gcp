@@ -9,6 +9,7 @@ import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes'
 import { TEMPLATE_AUTHORING_GUIDE_URL } from '@/lib/docs';
 import { formatNumber } from '@/lib/format';
 import { OrganizationSelect } from '../events/OrganizationSelect';
+import { serverMessage } from '../server-messages';
 import { useTemplate, useUploadTemplate, type TemplateUploadResult } from './api';
 import { EventSelect } from './EventSelect';
 import { formatBytes } from './format';
@@ -83,7 +84,7 @@ function Findings({
                   {detail.code ? <code className="text-sm">{detail.code}</code> : null}
                   <span>
                     {detail.path !== path ? <code>{detail.path}: </code> : null}
-                    {detail.message}
+                    {serverMessage(t, detail.message)}
                   </span>
                 </li>
               ))}

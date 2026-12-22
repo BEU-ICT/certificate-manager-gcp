@@ -21,6 +21,7 @@ export const ALLOW_DYNAMIC = [
   'admin:certificates.emailStatus.*', // badges are keyed by the e-mail status
   'admin:templates.preview.presets.*', // preset radios are rendered from a list
   'admin:templates.preview.fieldNames.*', // keyed by the field path of a 422 detail
+  'admin:serverMessages.*', // keyed by the rules in src/admin/server-messages.ts
   'admin:templates.preview.errors.*', // keyed by form validation code and API error kind
 ];
 
