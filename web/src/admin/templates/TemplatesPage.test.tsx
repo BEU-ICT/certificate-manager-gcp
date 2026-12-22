@@ -105,6 +105,21 @@ describe('TemplatesPage', () => {
     );
   });
 
+  it('clears the filters', async () => {
+    server.use(
+      ...lookups(),
+      http.get(LIST, () => HttpResponse.json({ items: [TEMPLATE(1, true)], nextCursor: null })),
+    );
+    renderPage('/admin/templates?type=attendance');
+    expect(screen.getByRole('button', { name: 'Filters (1 active)' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByTestId('loc')).toHaveTextContent(/^\/admin\/templates$/);
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
   it('shows the error state and retries', async () => {
     let calls = 0;
     server.use(

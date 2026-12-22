@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { KeyRound, LockKeyhole, LogIn } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -15,8 +16,9 @@ import {
   useAuth,
   type AuthErrorKind,
 } from '@/auth';
-import { Button, TextField } from '@/components';
+import { Alert, Button, iconLinkClass, TextField } from '@/components';
 import { errorMessage } from '@/i18n/errors';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { PasswordField } from './PasswordField';
 import { loginReason, loginTarget } from './redirect';
 import { ensureApiAuth } from './session';
@@ -48,6 +50,19 @@ function signInMessage(t: TFunction, kind: AuthErrorKind): string {
   }
 }
 
+function LoginHeading() {
+  const { t } = useTranslation('admin');
+  useDocumentTitle(t('login.title'));
+  return (
+    <div className="mb-5 flex items-center gap-3">
+      <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <LockKeyhole aria-hidden="true" className="size-6" />
+      </span>
+      <h1 className="text-2xl font-semibold">{t('login.title')}</h1>
+    </div>
+  );
+}
+
 /** `leaving`: signed in at the SDK but rejected by the API, waiting for the sign-out to land. */
 type Phase = 'idle' | 'working' | 'leaving';
 
@@ -62,7 +77,7 @@ function PasswordLoginPage() {
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>('idle');
   const [failure, setFailure] = useState<string | null>(null);
-  const failureRef = useRef<HTMLParagraphElement>(null);
+  const failureRef = useRef<HTMLDivElement>(null);
   const schema = useMemo(() => createSchema(t), [t]);
   const {
     register,
@@ -126,17 +141,17 @@ function PasswordLoginPage() {
   if (status === 'signedIn' && !busy) return <Navigate to={target} replace />;
 
   return (
-    <div className="mx-auto w-full max-w-md">
-      <h1 className="mb-4 text-2xl font-semibold">{t('admin:login.title')}</h1>
+    <div className="mx-auto w-full max-w-md rounded-card border border-line bg-surface p-5 sm:my-6 sm:p-8">
+      <LoginHeading />
       {reason === 'expired' ? (
-        <p role="status" className="mb-4 rounded-control bg-surface-muted p-3 text-ink">
+        <Alert tone="info" role="status" className="mb-4">
           {t('admin:login.sessionExpired')}
-        </p>
+        </Alert>
       ) : null}
       {reason === 'noAccess' && !failure ? (
-        <p role="alert" className="mb-4 rounded-control bg-danger-soft p-3 text-danger">
+        <Alert tone="danger" role="alert" className="mb-4">
           {t('admin:login.errors.noAccess')}
-        </p>
+        </Alert>
       ) : null}
       <form
         noValidate
@@ -144,14 +159,9 @@ function PasswordLoginPage() {
         className="flex flex-col gap-4"
       >
         {failure ? (
-          <p
-            ref={failureRef}
-            role="alert"
-            tabIndex={-1}
-            className="rounded-control bg-danger-soft p-3 font-medium text-danger"
-          >
+          <Alert tone="danger" ref={failureRef} role="alert" tabIndex={-1}>
             {failure}
-          </p>
+          </Alert>
         ) : null}
         <TextField
           label={t('admin:login.email')}
@@ -169,10 +179,10 @@ function PasswordLoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" loading={busy}>
+        <Button type="submit" icon={LogIn} loading={busy}>
           {t('admin:login.submit')}
         </Button>
-        <Link to="/login/forgot-password" className="self-start text-primary underline">
+        <Link to="/login/forgot-password" className={iconLinkClass}>
           {t('admin:login.forgot')}
         </Link>
       </form>
@@ -211,26 +221,28 @@ function SsoLoginPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md">
-      <h1 className="mb-4 text-2xl font-semibold">{t('admin:login.title')}</h1>
+    <div className="mx-auto w-full max-w-md rounded-card border border-line bg-surface p-5 sm:my-6 sm:p-8">
+      <LoginHeading />
       {reason === 'expired' ? (
-        <p role="status" className="mb-4 rounded-control bg-surface-muted p-3 text-ink">
+        <Alert tone="info" role="status" className="mb-4">
           {t('admin:login.sessionExpired')}
-        </p>
+        </Alert>
       ) : null}
       {reason === 'noAccess' && !failure ? (
-        <p role="alert" className="mb-4 rounded-control bg-danger-soft p-3 text-danger">
+        <Alert tone="danger" role="alert" className="mb-4">
           {t('admin:login.errors.noAccess')}
-        </p>
+        </Alert>
       ) : null}
       {failure ? (
-        <p role="alert" className="mb-4 rounded-control bg-danger-soft p-3 font-medium text-danger">
+        <Alert tone="danger" role="alert" className="mb-4">
           {failure}
-        </p>
+        </Alert>
       ) : null}
       <p className="mb-4 text-ink">{t('admin:login.ssoIntro')}</p>
       <Button
         type="button"
+        icon={KeyRound}
+        className="w-full"
         loading={working || status === 'loading'}
         onClick={() => void onClick()}
       >

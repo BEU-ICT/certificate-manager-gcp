@@ -57,11 +57,14 @@
     },
     "empty": {
       "title": "No data"
+    },
+    "filters": {
+      "title": "Filters",
+      "active": "Filters ({{n}} active)"
     }
   },
   "layout": {
     "skipToContent": "Skip to content",
-    "logo": "Logo",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "footer": {

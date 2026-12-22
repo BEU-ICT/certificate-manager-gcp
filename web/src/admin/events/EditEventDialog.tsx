@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isApiError } from '@/api';
-import { Button, Dialog, Select, TextField, useToast } from '@/components';
+import { Alert, Button, Dialog, Select, TextField, useToast } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { useUpdateEvent, type CertificateEvent } from './api';
 import { emailLanguageOptions, nameSchema } from './form';
@@ -69,9 +69,9 @@ export function EditEventDialog({
         className="flex flex-col gap-4"
       >
         {failure ? (
-          <p role="alert" className="rounded-control bg-danger-soft p-3 font-medium text-danger">
+          <Alert tone="danger" role="alert">
             {failure}
-          </p>
+          </Alert>
         ) : null}
         <TextField
           label={t('events.fields.name')}

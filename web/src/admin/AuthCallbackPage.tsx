@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { completeSignIn } from '@/auth';
-import { Spinner } from '@/components';
+import { Alert, iconLinkClass, Spinner } from '@/components';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { ADMIN_HOME, LOGIN_PATH, safeAdminPath } from './redirect';
 
 /**
@@ -11,6 +13,7 @@ import { ADMIN_HOME, LOGIN_PATH, safeAdminPath } from './redirect';
  */
 export default function AuthCallbackPage() {
   const { t } = useTranslation('admin');
+  useDocumentTitle(t('login.title'));
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
@@ -28,10 +31,11 @@ export default function AuthCallbackPage() {
   if (failed) {
     return (
       <div className="mx-auto w-full max-w-md">
-        <p role="alert" className="mb-4 rounded-control bg-danger-soft p-3 font-medium text-danger">
+        <Alert tone="danger" role="alert" className="mb-4">
           {t('callback.failed')}
-        </p>
-        <Link to={LOGIN_PATH} replace className="text-primary underline">
+        </Alert>
+        <Link to={LOGIN_PATH} replace className={iconLinkClass}>
+          <ArrowLeft aria-hidden="true" className="size-5" />
           {t('callback.back')}
         </Link>
       </div>

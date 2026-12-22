@@ -443,6 +443,7 @@ describe('edit and delete', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
     expect(await within(dialog).findByText('1 template')).toBeInTheDocument();
     expect(within(dialog).getByText('30 certificates')).toBeInTheDocument();
+    expect(within(dialog).getByText(/kept permanently/)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     await expectNoA11yViolations(dialog);
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!);

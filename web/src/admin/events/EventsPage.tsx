@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CalendarDays, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { isApiError } from '@/api';
@@ -72,7 +73,7 @@ export default function EventsPage() {
     {
       key: 'slug',
       header: t('events.columns.slug'),
-      cell: (e) => <code className="text-sm">{e.slug}</code>,
+      cell: (e) => <code className="wrap-anywhere text-sm">{e.slug}</code>,
     },
     {
       key: 'emailLanguage',
@@ -82,27 +83,34 @@ export default function EventsPage() {
     {
       key: 'createdAt',
       header: t('events.columns.createdAt'),
-      cell: (e) => formatDate(e.createdAt, language),
+      cell: (e) => <span className="whitespace-nowrap">{formatDate(e.createdAt, language)}</span>,
     },
     {
       key: 'actions',
       header: <span className="sr-only">{t('events.columns.actions')}</span>,
+      label: '',
       className: 'text-right',
       cell: (e) => (
         <div className="flex justify-end gap-1">
           <Button
             variant="ghost"
+            icon={Pencil}
+            className="px-3"
             aria-label={t('events.edit.action', { name: e.name })}
+            title={t('events.edit.action', { name: e.name })}
             onClick={() => setDialog({ kind: 'edit', event: e })}
           >
-            {t('events.edit.label')}
+            <span className="md:max-xl:hidden">{t('events.edit.label')}</span>
           </Button>
           <Button
-            variant="ghost"
+            variant="dangerGhost"
+            icon={Trash2}
+            className="px-3"
             aria-label={t('events.delete.action', { name: e.name })}
+            title={t('events.delete.action', { name: e.name })}
             onClick={() => setDialog({ kind: 'delete', event: e })}
           >
-            {t('events.delete.label')}
+            <span className="md:max-xl:hidden">{t('events.delete.label')}</span>
           </Button>
         </div>
       ),
@@ -110,7 +118,9 @@ export default function EventsPage() {
   ];
 
   const createButton = (
-    <Button onClick={() => setDialog({ kind: 'create' })}>{t('events.create.open')}</Button>
+    <Button icon={Plus} onClick={() => setDialog({ kind: 'create' })}>
+      {t('events.create.open')}
+    </Button>
   );
   const close = () => setDialog(null);
 
@@ -135,6 +145,7 @@ export default function EventsPage() {
   } else if (data.items.length === 0 && cursors.length === 1) {
     body = (
       <EmptyState
+        icon={CalendarDays}
         title={organizationId ? t('events.empty.filteredTitle') : t('events.empty.title')}
         description={
           organizationId ? t('events.empty.filteredDescription') : t('events.empty.description')
@@ -185,13 +196,15 @@ export default function EventsPage() {
         </h1>
         {data && (data.items.length > 0 || organizationId) ? createButton : null}
       </div>
-      <OrganizationSelect
-        label={t('events.filter.label')}
-        placeholder={t('events.filter.all')}
-        value={organizationId ?? ''}
-        onChange={setFilter}
-        fallbackLabel={data?.items[0]?.organizationName}
-      />
+      <div className="max-w-md">
+        <OrganizationSelect
+          label={t('events.filter.label')}
+          placeholder={t('events.filter.all')}
+          value={organizationId ?? ''}
+          onChange={setFilter}
+          fallbackLabel={data?.items[0]?.organizationName}
+        />
+      </div>
       {body}
       {dialog?.kind === 'create' ? (
         <CreateEventDialog organizationId={organizationId} onClose={close} />

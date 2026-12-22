@@ -272,6 +272,28 @@ describe('rename and delete', () => {
     expect(await screen.findByText('No organizations yet')).toBeInTheDocument();
   });
 
+  it('advises to delete the events when nothing else is in the way', async () => {
+    server.use(
+      listAcme(),
+      http.delete(`${LIST}/o1`, () =>
+        error(409, 'CONFLICT', [
+          {
+            path: 'references',
+            message: 'IN_USE',
+            counts: { events: 1, templates: 0, certificates: 0 },
+          },
+        ]),
+      ),
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Acme' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await within(dialog).findByText(/Delete its events first/)).toBeInTheDocument();
+    expect(within(dialog).getByText('1 event')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/0 (templates|certificates)/)).not.toBeInTheDocument();
+  });
+
   it('explains a 409 IN_USE with the counts and keeps the organization', async () => {
     server.use(
       listAcme(),
@@ -289,10 +311,15 @@ describe('rename and delete', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete Acme' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    expect(await within(dialog).findByText('2 events')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('link', { name: '2 events' })).toHaveAttribute(
+      'href',
+      '/admin/events?organizationId=o1',
+    );
     expect(within(dialog).getByText('1 template')).toBeInTheDocument();
     expect(within(dialog).getByText('30 certificates')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Remove these items first/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/kept permanently, so this organization cannot be deleted/),
+    ).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     await expectNoA11yViolations(dialog);
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!);

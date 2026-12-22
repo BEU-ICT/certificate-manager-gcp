@@ -17,7 +17,11 @@ const get = (headers: Record<string, string> = {}) =>
 describe('GET /api/v1/admin/me', () => {
   it('returns the administrator and the UI feature flags, uncached', async () => {
     const { flags } = parseFlags({ FEATURE_BULK_ISSUANCE: 'false' }, true);
-    app = buildApp({ ports: createFakes(), flags: createFeatureFlags(flags) });
+    app = buildApp({
+      ports: createFakes(),
+      flags: createFeatureFlags(flags),
+      emailDailyCap: 450,
+    });
     const res = await get({ authorization: `Bearer ${fakeToken('a1', 'admin')}` });
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
@@ -26,6 +30,7 @@ describe('GET /api/v1/admin/me', () => {
       email: 'a1@example.test',
       role: 'admin',
       features: { bulkIssuance: false, publicPdfGeneration: true },
+      emailSending: { dailyCap: 450, maxDays: 4 },
     });
   });
 

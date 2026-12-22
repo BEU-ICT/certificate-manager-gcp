@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import i18n from '@/i18n';
 import { axe } from '@/test/axe';
 import { AdminLayout } from './AdminLayout';
 import { PublicLayout } from './PublicLayout';
@@ -75,6 +76,24 @@ describe('AdminLayout', () => {
         .getAllByRole('link', { current: 'page' })
         .map((a) => a.textContent),
     ).toEqual([name]);
+  });
+
+  it('titles the tab after the section, in the current language', async () => {
+    renderAt('/admin/events', <AdminLayout />);
+    expect(document.title).toBe('Events · Certificate Manager');
+    await act(() => i18n.changeLanguage('az'));
+    expect(document.title).toBe('Tədbirlər · Sertifikat Meneceri');
+    await act(() => i18n.changeLanguage('en'));
+  });
+
+  it('closes the mobile menu with Escape', async () => {
+    renderAt('/admin', <AdminLayout />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 
   it('toggles the mobile menu', async () => {
