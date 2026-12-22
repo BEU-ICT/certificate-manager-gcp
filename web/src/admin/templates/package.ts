@@ -33,8 +33,14 @@ export interface PackageIssue {
 
 const IGNORED = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 const SAFE_PATH = /^[A-Za-z0-9._/-]+$/;
-/** Storage layout: `background.svg`, `fonts/<name>.ttf`, `assets/<name>.png|jpg|jpeg`. */
+/**
+ * Storage layout, as in `FILE_RULES` of `api/src/modules/templates/service.ts`: `background.svg`,
+ * `fonts/<name>.ttf`, `assets/<name>.png|jpg|jpeg` and the licence text of the fonts.
+ */
 const LAYOUT = /^(background\.svg|fonts\/[^/]+\.ttf|assets\/[^/]+\.(png|jpe?g))$/i;
+const FONT_LICENCE = /^fonts\/(LICEN[CS]E|OFL)([._-][^/]+)?\.txt$/;
+/** Expected raster of the reference packages (`docs/templates`): a test artefact, never uploaded. */
+const GOLDEN_FILE = 'golden.png';
 /** A walk stops after this many files; the file-count check reports the overflow. */
 const WALK_LIMIT = PACKAGE_LIMITS.maxFiles + 20;
 const SKIPPED_DIRECTORIES = new Set(['node_modules']);
@@ -130,6 +136,17 @@ export async function entriesFromDrop(dataTransfer: DataTransfer): Promise<Packa
   return out;
 }
 
+/** Separates the files to upload from known extras of a template folder that are left out. */
+export function splitSkipped(entries: readonly PackageEntry[]): {
+  entries: PackageEntry[];
+  skipped: PackageEntry[];
+} {
+  return {
+    entries: entries.filter((e) => e.path !== GOLDEN_FILE),
+    skipped: entries.filter((e) => e.path === GOLDEN_FILE),
+  };
+}
+
 export function totalBytes(entries: readonly PackageEntry[]): number {
   return entries.reduce((sum, e) => sum + e.file.size, 0);
 }
@@ -185,7 +202,6 @@ export function precheck(entries: readonly PackageEntry[], config: ConfigState):
   const error = (key: string, path = '', params?: Record<string, string | number>) =>
     issues.push({ severity: 'error', key, path, ...(params ? { params } : {}) });
 
-  if (entries.length === 0) return issues;
   const files = entries.filter((e) => e.path !== 'config.json');
 
   if (config.status === 'missing') error('configMissing');
@@ -208,7 +224,7 @@ export function precheck(entries: readonly PackageEntry[], config: ConfigState):
       error('badName', path);
       continue;
     }
-    if (path !== 'config.json' && !LAYOUT.test(path)) {
+    if (path !== 'config.json' && !LAYOUT.test(path) && !FONT_LICENCE.test(path)) {
       error('layout', path);
       continue;
     }

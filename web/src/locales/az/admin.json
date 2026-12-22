@@ -302,6 +302,7 @@
       "selected_other": "{{count}} fayl seçildi ({{size}})",
       "clear": "Seçimi təmizlə",
       "tree": "Paketdəki fayllar",
+      "skipped": "{{path}} yüklənməyəcək: bu, müqayisə üçün şəkildir, paketin hissəsi deyil.",
       "checks": "Yükləməzdən əvvəl bu problemləri düzəldin",
       "check": {
         "configMissing": "config.json yoxdur.",
@@ -312,7 +313,7 @@
         "badName": "{{path}}: fayl adına icazə verilmir (yalnız hərf, rəqəm, . _ - və /, ən çox 100 simvol).",
         "fileTooLarge": "{{path}} {{max}} MB-dan böyükdür.",
         "referencedMissing": "config.json {{file}} faylına ({{path}}) istinad edir, lakin paketdə yoxdur.",
-        "layout": "{{path}}: bu fayla burada icazə verilmir (background.svg, fonts/<ad>.ttf və ya assets/<ad>.png, .jpg, .jpeg istifadə edin)."
+        "layout": "{{path}}: bu fayla burada icazə verilmir (background.svg, fonts/<ad>.ttf, fonts/LICENSE.txt kimi lisenziya mətni və ya assets/<ad>.png, .jpg, .jpeg istifadə edin)."
       },
       "errors": {
         "typeRequired": "Növ seçilməlidir",

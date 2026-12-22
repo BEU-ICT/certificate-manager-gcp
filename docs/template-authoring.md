@@ -20,10 +20,11 @@ my-template/
 
 Rules enforced on upload:
 
-- Only these paths exist: `config.json`, `background.svg`, `fonts/<name>.ttf` and `assets/<name>.png|jpg|jpeg`. Names use letters, digits, `.`, `_`, `-`, at most 100 characters; two names that differ only by case are rejected.
+- Only these paths exist: `config.json`, `background.svg`, `fonts/<name>.ttf`, `assets/<name>.png|jpg|jpeg` and font licence texts (below). Names use letters, digits, `.`, `_`, `-`, at most 100 characters; two names that differ only by case are rejected.
 - No subfolders other than `fonts/` and `assets/`, no links, no other file types.
 - Limits are listed in [section 11](#11-limits).
-- A licence file such as `fonts/LICENSE.txt` is welcome. The validator reports it as the warning `UNREFERENCED_FILE`; that is expected.
+- A font licence is welcome and is stored with the template: `fonts/LICENSE.txt` or `fonts/OFL.txt`, also with a suffix such as `fonts/LICENSE-NotoSans.txt`. The validator reports it as the warning `UNREFERENCED_FILE`; that is expected.
+- `golden.png`, the comparison image of the reference packages, is not part of a package: the upload form leaves it out.
 
 A package is **immutable** after upload. To change a design you upload a new version (section 9).
 
@@ -228,7 +229,7 @@ Errors reject the upload, warnings do not. The `path` in a finding is a config p
 | `FILENAME_INVALID`                                                                                                        | error                    | The file name has characters other than letters, digits, `.`, `_`, `-`, `/`, is longer than 100 characters or has a path problem. Rename it.                                                                                  |
 | `FILENAME_CONTROL_CHARACTERS`                                                                                             | error                    | The file name contains control characters. Rename it.                                                                                                                                                                         |
 | `FILENAME_DUPLICATE_CASE`                                                                                                 | error                    | Two files differ only by upper/lower case. Rename one.                                                                                                                                                                        |
-| `FILENAME_UNSUPPORTED`                                                                                                    | error                    | The path is not `background.svg`, `fonts/<name>.ttf` or `assets/<name>.png                                                                                                                                                    | jpg | jpeg`. Move or rename the file. |
+| `FILENAME_UNSUPPORTED`                                                                                                    | error                    | The path is not `background.svg`, `fonts/<name>.ttf`, a font licence or `assets/<name>.png                                                                                                                                    | jpg | jpeg`. Move or rename the file. |
 | `FILE_NOT_FOUND`                                                                                                          | error                    | `config.json` refers to a file that is not in the package. Check the spelling and the folder (`fonts/`, `assets/`).                                                                                                           |
 | `UNREFERENCED_FILE`                                                                                                       | warning                  | A file is not used by `config.json` (a licence file is fine). Remove it if it is not needed.                                                                                                                                  |
 | `SVG_NOT_XML`                                                                                                             | error                    | `background.svg` is not valid XML. Re-export it as plain SVG.                                                                                                                                                                 |
