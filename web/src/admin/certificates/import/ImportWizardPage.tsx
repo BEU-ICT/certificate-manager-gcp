@@ -15,12 +15,12 @@ import { TEMPLATE_FILE_NAMES } from '@/lib/bulk/template';
 import type { BlockingError, ColumnId, Notice, ParsedRow, TemplateFormat } from '@/lib/bulk';
 import { codePointLength, normalizeText, SUBJECT_MAX } from '@/lib/certificateContent';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
+import { calendarDay } from '@/lib/calendarDay';
 import { formatDate, formatNumber } from '@/lib/format';
 import { OrganizationSelect } from '../../events/OrganizationSelect';
 import { serverMessage } from '../../server-messages';
 import { EventSelect } from '../../templates/EventSelect';
 import { useTemplateOptions } from '../issue-api';
-import { localDay } from '../issue-form';
 import { postBulkChunk, type BulkBody, type BulkItem } from './bulk-api';
 import {
   buildCsv,
@@ -406,8 +406,9 @@ export default function ImportWizardPage() {
     totals.current.emails += update.result.items.filter((i) => i.hasEmail).length;
     for (const { item } of chunk.rows) {
       // Rows without a date are issued at the server's "now", about the import start.
-      const day = (item.issuedAt ?? startedAt.current?.toISOString() ?? '').slice(0, 10);
-      if (day === '') continue;
+      const issuedAt = item.issuedAt ?? startedAt.current;
+      if (!issuedAt) continue;
+      const day = calendarDay(new Date(issuedAt));
       if (totals.current.from === '' || day < totals.current.from) totals.current.from = day;
       if (totals.current.to === '' || day > totals.current.to) totals.current.to = day;
     }
@@ -477,7 +478,7 @@ export default function ImportWizardPage() {
     running.current = true;
     try {
       const now = (startedAt.current ??= new Date());
-      const today = localDay(now);
+      const today = calendarDay(now);
       const pending: SendRow[] = views
         .filter((v) => v.status === 'valid' && rowIssues(v.row, commonSubject !== '').length === 0)
         .map((v) => ({
