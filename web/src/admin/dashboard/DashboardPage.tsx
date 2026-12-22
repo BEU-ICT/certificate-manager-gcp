@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { isApiError } from '@/api';
 import { Button, ErrorState, Skeleton } from '@/components';
 import { errorMessage } from '@/i18n/errors';
-import { DEFAULT_LANGUAGE, isLanguage, type Language } from '@/i18n/language';
-import { formatNumber } from '@/lib/format';
+import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { useAdminStats, useRefreshAdminStats } from './api';
 
 const EMAIL_STATUSES = ['pending', 'sent', 'failed', 'skipped'] as const;
@@ -15,12 +15,6 @@ const tileClass =
   'focus-visible:outline-2 focus-visible:outline-offset-2';
 const actionClass =
   'inline-flex min-h-11 items-center justify-center rounded-control border px-4 py-2 text-base font-medium';
-
-function formatDateTime(value: string, language: Language): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(value),
-  );
-}
 
 interface TileProps {
   to: string;
