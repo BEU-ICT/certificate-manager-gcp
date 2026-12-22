@@ -234,6 +234,56 @@ describe('IssueCertificatePage', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(9);
   });
 
+  it('splits pasted skills at the commas', async () => {
+    lookups();
+    const user = userEvent.setup();
+    renderPage();
+    const input = await screen.findByLabelText(/^Skills/);
+    const chips = () =>
+      within(screen.getByRole('list', { name: 'Added skills' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent);
+
+    await user.click(input);
+    await user.paste('Cloud, DevOps,');
+    expect(chips()).toEqual(['Cloud×', 'DevOps×']);
+    expect(input).toHaveValue('');
+
+    // Text after the last comma stays editable and is added on leaving the field.
+    await user.paste('cloud,,React,Node');
+    expect(chips()).toEqual(['Cloud×', 'DevOps×', 'React×']);
+    expect(input).toHaveValue('Node');
+    await user.tab();
+    expect(chips()).toEqual(['Cloud×', 'DevOps×', 'React×', 'Node×']);
+  });
+
+  it('keeps pasted skills that cannot be added in the field', async () => {
+    lookups();
+    const user = userEvent.setup();
+    renderPage();
+    const input = await screen.findByLabelText(/^Skills/);
+    const count = () =>
+      within(screen.getByRole('list', { name: 'Added skills' })).getAllByRole('listitem').length;
+
+    await user.click(input);
+    await user.paste(`One,${'y'.repeat(41)},Two`);
+    expect(await screen.findByText('A skill must have at most 40 characters.')).toBeInTheDocument();
+    expect(count()).toBe(1);
+    expect(input).toHaveValue(`${'y'.repeat(41)},Two`);
+
+    // Shortening the long skill does not add it before the user is done.
+    await user.type(input, '{Backspace}', { initialSelectionStart: 41, initialSelectionEnd: 41 });
+    expect(count()).toBe(1);
+    await user.type(input, '{Enter}');
+    expect(count()).toBe(3);
+    expect(input).toHaveValue('');
+
+    await user.paste('a,b,c,d,e,f,g,h,i');
+    expect(await screen.findByText('At most 10 skills are allowed.')).toBeInTheDocument();
+    expect(count()).toBe(10);
+    expect(input).toHaveValue('h,i');
+  });
+
   it('issues, shows the success panel and keeps the settings for another one', async () => {
     const seen = lookups();
     created(seen);
