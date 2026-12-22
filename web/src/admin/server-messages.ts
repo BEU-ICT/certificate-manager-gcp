@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import i18n from '@/i18n';
 
 /**
  * The API writes `details[].message` in English (validator findings, fit problems, zod issues).
@@ -185,6 +186,30 @@ export const RULES: readonly (readonly [pattern: RegExp, key: string])[] = [
 /** Values that are server texts themselves, e.g. the XML problem inside `SVG_NOT_XML`. */
 const NESTED = new Set(['where', 'reason']);
 
+/** Values that are measurements, e.g. `595.28`, `841.89x595.28` or `>=0.5`. */
+const MEASUREMENTS = new Set([
+  'size',
+  'min',
+  'max',
+  'diff',
+  'box',
+  'page',
+  'edge',
+  'width',
+  'height',
+  'limit',
+]);
+
+/** The API writes a decimal point; Azerbaijani uses a comma. The digits stay as the API wrote them. */
+function localizeDecimals(value: string): string {
+  return i18n.language === 'az' ? value.replace(/(\d)\.(?=\d)/g, '$1,') : value;
+}
+
+function localizeValue(t: TFunction, name: string, value: string): string {
+  if (NESTED.has(name)) return serverMessage(t, value);
+  return MEASUREMENTS.has(name) ? localizeDecimals(value) : value;
+}
+
 /**
  * Localized text of an API `details[].message`. A text without a rule becomes a general sentence in
  * Azerbaijani and stays as written in English. Call it while rendering, not when the error
@@ -197,7 +222,7 @@ export function serverMessage(t: TFunction, message: string): string {
     const values = Object.fromEntries(
       Object.entries(match.groups ?? {}).map(([name, value = '']) => [
         name,
-        NESTED.has(name) ? serverMessage(t, value) : value,
+        localizeValue(t, name, value),
       ]),
     );
     return t(`admin:serverMessages.${key}`, values);
