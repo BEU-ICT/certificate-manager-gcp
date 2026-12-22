@@ -74,8 +74,16 @@ export function formatDateTime(value: DateInput, language: Language, timeZone?: 
   }).format(toDate(value));
 }
 
-export function formatNumber(value: number, language: Language): string {
-  return new Intl.NumberFormat(language).format(value);
+/**
+ * `1.234,5` for `az`, `1,234.5` for `en`. Chromium has no Azerbaijani number data either and would
+ * print the English separators, so `az` borrows German, whose separators are the same.
+ */
+export function formatNumber(
+  value: number,
+  language: Language,
+  options?: Pick<Intl.NumberFormatOptions, 'maximumFractionDigits'>,
+): string {
+  return new Intl.NumberFormat(language === 'az' ? 'de' : language, options).format(value);
 }
 
 /** Long date (`4 noyabr 2026`, `November 4, 2026`), calendar day in UTC unless `timeZone` says otherwise. */
