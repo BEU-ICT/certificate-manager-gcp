@@ -18,6 +18,8 @@ describe('formatNumber', () => {
   it('uses the locale separators', () => {
     expect(formatNumber(1234567.5, 'az')).toBe('1.234.567,5');
     expect(formatNumber(1234567.5, 'en')).toBe('1,234,567.5');
+    expect(formatNumber(1000, 'az')).toBe('1.000');
+    expect(formatNumber(999, 'az')).toBe('999');
   });
 });
 
@@ -69,5 +71,16 @@ describe('az dates in a browser without Azerbaijani date data (Chromium)', () =>
     formatDateTime('2026-11-04T10:15:30.000Z', 'az');
     expect(spy).toHaveBeenCalledTimes(3);
     for (const [locale] of spy.mock.calls) expect(locale).toBe('en-GB');
+  });
+});
+
+describe('az numbers in a browser without Azerbaijani number data (Chromium)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('never asks Intl.NumberFormat for az', () => {
+    const spy = vi.spyOn(Intl, 'NumberFormat');
+    formatNumber(1234.5, 'az');
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0]?.[0]).toBe('de');
   });
 });
