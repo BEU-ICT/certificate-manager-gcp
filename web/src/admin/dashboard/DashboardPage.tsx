@@ -197,7 +197,7 @@ export default function DashboardPage() {
           {t('dashboard.actions.issue')}
         </Link>
         <Link
-          to="/admin/import"
+          to="/admin/certificates/import"
           className={`${actionClass} border-line bg-surface text-ink hover:bg-surface-muted`}
         >
           {t('dashboard.actions.import')}

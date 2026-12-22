@@ -15,6 +15,7 @@ function renderAt(path: string, element: React.ReactNode) {
           { path: '/', element: <h1>Home</h1> },
           { path: '/admin', element: <h1>Dash</h1> },
           { path: '/admin/events', element: <h1>Events page</h1> },
+          { path: '/admin/certificates/*', element: <h1>Certificates page</h1> },
         ],
       },
     ],
@@ -60,6 +61,20 @@ describe('AdminLayout', () => {
     expect(onSignOut).toHaveBeenCalledOnce();
     expect(screen.getByRole('main')).toHaveTextContent('Events page');
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it.each([
+    ['/admin/certificates', 'Certificates'],
+    ['/admin/certificates/c1', 'Certificates'],
+    ['/admin/certificates/import', 'Import'],
+  ])('highlights only one nav entry at %s', (path, name) => {
+    renderAt(path, <AdminLayout />);
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(
+      within(nav)
+        .getAllByRole('link', { current: 'page' })
+        .map((a) => a.textContent),
+    ).toEqual([name]);
   });
 
   it('toggles the mobile menu', async () => {

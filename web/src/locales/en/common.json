@@ -70,8 +70,7 @@
     "admin": {
       "navLabel": "Main navigation",
       "signOut": "Sign out",
-      "signedInAs": "Signed in as {{email}}",
-      "comingSoon": "This section is coming soon."
+      "signedInAs": "Signed in as {{email}}"
     },
     "nav": {
       "dashboard": "Dashboard",

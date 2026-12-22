@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Button } from '@/components';
 import { cx } from '@/components/cx';
-import { ADMIN_NAV } from './admin-nav';
+import { ADMIN_NAV, currentNavKey } from './admin-nav';
 
 export interface AdminLayoutProps {
   /** Signed-in user's email; provided by the auth layer (BEU-ICT/certificate-manager#292). */
@@ -16,6 +16,7 @@ export interface AdminLayoutProps {
 /** Admin shell: top bar (user email, sign-out) and a side navigation that collapses below md. */
 export function AdminLayout({ userEmail, onSignOut, languageSwitcher }: AdminLayoutProps) {
   const { t } = useTranslation();
+  const currentKey = currentNavKey(useLocation().pathname);
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="flex min-h-screen flex-col bg-surface-muted text-ink">
@@ -64,19 +65,19 @@ export function AdminLayout({ userEmail, onSignOut, languageSwitcher }: AdminLay
           <ul className="flex flex-col gap-1">
             {ADMIN_NAV.map((item) => (
               <li key={item.key}>
-                <NavLink
+                <Link
                   to={item.to}
-                  end={item.end}
+                  aria-current={item.key === currentKey ? 'page' : undefined}
                   onClick={() => setMenuOpen(false)}
-                  className={({ isActive }) =>
-                    cx(
-                      'block rounded-control px-3 py-2 text-base font-medium',
-                      isActive ? 'bg-primary-soft text-primary' : 'text-ink hover:bg-surface-muted',
-                    )
-                  }
+                  className={cx(
+                    'block rounded-control px-3 py-2 text-base font-medium',
+                    item.key === currentKey
+                      ? 'bg-primary-soft text-primary'
+                      : 'text-ink hover:bg-surface-muted',
+                  )}
                 >
                   {t(`layout.nav.${item.key}`)}
-                </NavLink>
+                </Link>
               </li>
             ))}
           </ul>
