@@ -83,7 +83,7 @@ describe('serverMessage', () => {
     ],
     [
       'Aspect ratio differs by more than 3%: viewBox 100x100 vs page 841.89x595.28 pt (29.3% off)',
-      'Tərəflərin nisbəti 3%-dən çox fərqlənir: viewBox 100x100, səhifə 841.89x595.28 pt (fərq 29.3%)',
+      'Tərəflərin nisbəti 3%-dən çox fərqlənir: viewBox 100x100, səhifə 841,89x595,28 pt (fərq 29,3%)',
     ],
     ['Not well-formed XML: Unclosed element', 'XML düzgün qurulmayıb: bağlanmamış element'],
     [
@@ -93,6 +93,35 @@ describe('serverMessage', () => {
     ['Must be 1 to 120 characters', '1-120 simvol olmalıdır'],
   ])('translates %s', (message, expected) => {
     expect(serverMessage(i18n.t, message)).toBe(expected);
+  });
+
+  it.each([
+    [
+      'Aspect ratio differs by 1-3%: viewBox 1000.5x700 vs page 841.89x595.28 pt (1.1% off)',
+      'Tərəflərin nisbəti 1-3% fərqlənir: viewBox 1000,5x700, səhifə 841,89x595,28 pt (fərq 1,1%)',
+    ],
+    [
+      'QR_TOO_SMALL: QR modules would be 1.10 pt, the minimum is 1.13 pt (0.4 mm); increase qr.size',
+      'QR kodun modulları 1,10 pt olardı, ən azı 1,13 pt (0,4 mm) olmalıdır; qr.size dəyərini artırın',
+    ],
+    [
+      'Overlaps fields.v1.2 by 10.5 pt x 3.25 pt (allowed by allowOverlap)',
+      'fields.v1.2 ilə 10,5 pt x 3,25 pt üst-üstə düşür (allowOverlap buna icazə verir)',
+    ],
+    ['Too small: expected number to be >=0.5', 'Dəyər çox kiçikdir: >=0,5 olmalıdır'],
+    ['File "assets/1.5.png" is not part of the package', '"assets/1.5.png" faylı paketdə yoxdur'],
+  ])('writes decimals with a comma, but leaves names alone: %s', (message, expected) => {
+    expect(serverMessage(i18n.t, message)).toBe(expected);
+  });
+
+  it('keeps the decimal point in English', async () => {
+    const message =
+      'Aspect ratio differs by more than 3%: viewBox 100x100 vs page 841.89x595.28 pt (29.3% off)';
+    await i18n.changeLanguage('en');
+    const text = serverMessage(i18n.t, message);
+    await i18n.changeLanguage('az');
+    expect(text).toContain('841.89x595.28 pt');
+    expect(text).toContain('29.3%');
   });
 
   it('translates the zod texts of config.json and form values', () => {
