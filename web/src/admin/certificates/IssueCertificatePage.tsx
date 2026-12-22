@@ -14,6 +14,7 @@ import {
   SUBJECT_MAX,
 } from '@/lib/certificateContent';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
+import { calendarDay } from '@/lib/calendarDay';
 import { formatDate } from '@/lib/format';
 import { OrganizationSelect } from '../events/OrganizationSelect';
 import { serverMessage } from '../server-messages';
@@ -24,7 +25,6 @@ import {
   attemptSignature,
   defaultValues,
   issueSchema,
-  localDay,
   toRequestBody,
   type IssueFormValues,
 } from './issue-form';
@@ -392,7 +392,7 @@ export default function IssueCertificatePage() {
         <DatePicker
           label={t('certificates.issueForm.fields.issuedAt')}
           required
-          max={localDay()}
+          max={calendarDay()}
           error={fieldError(errors.issuedDate)}
           {...register('issuedDate')}
         />

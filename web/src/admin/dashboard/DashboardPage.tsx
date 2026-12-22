@@ -4,6 +4,7 @@ import { isApiError } from '@/api';
 import { Button, ErrorState, Skeleton } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
+import { calendarDay } from '@/lib/calendarDay';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useAdminStats, useRefreshAdminStats } from './api';
 
@@ -55,9 +56,7 @@ export default function DashboardPage() {
       : errorMessage(t, refreshError.code)
     : null;
 
-  const from = new Date(new Date(stats?.generatedAt ?? 0).getTime() - 30 * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
+  const from = calendarDay(new Date(new Date(stats?.generatedAt ?? 0).getTime() - 30 * DAY_MS));
   const certs = '/admin/certificates';
 
   // Literal keys so `i18n:check` can see every label.

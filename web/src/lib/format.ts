@@ -1,4 +1,5 @@
 import type { Language } from '@/i18n/language';
+import { APP_TIME_ZONE } from '@/lib/calendarDay';
 
 type DateInput = Date | string | number;
 
@@ -48,9 +49,9 @@ function azParts(value: DateInput, timeZone: string | undefined) {
 
 /**
  * Date only. `az` renders dd.MM.yyyy (04.11.2026), `en` uses the medium style (Nov 4, 2026).
- * API timestamps are UTC, so the calendar day is taken in UTC unless `timeZone` says otherwise.
+ * The calendar day is taken in Baku, as on the PDF, unless `timeZone` says otherwise.
  */
-export function formatDate(value: DateInput, language: Language, timeZone = 'UTC'): string {
+export function formatDate(value: DateInput, language: Language, timeZone = APP_TIME_ZONE): string {
   if (language === 'az') {
     const { day, month, year } = azParts(value, timeZone);
     return `${day}.${month}.${year}`;
@@ -86,8 +87,12 @@ export function formatNumber(
   return new Intl.NumberFormat(language === 'az' ? 'de' : language, options).format(value);
 }
 
-/** Long date (`4 noyabr 2026`, `November 4, 2026`), calendar day in UTC unless `timeZone` says otherwise. */
-export function formatDateLong(value: DateInput, language: Language, timeZone = 'UTC'): string {
+/** Long date (`4 noyabr 2026`, `November 4, 2026`), calendar day in Baku unless `timeZone` says otherwise. */
+export function formatDateLong(
+  value: DateInput,
+  language: Language,
+  timeZone = APP_TIME_ZONE,
+): string {
   if (language === 'az') {
     const { day, month, year } = azParts(value, timeZone);
     return `${Number(day)} ${AZ_MONTHS[Number(month) - 1]} ${year}`;

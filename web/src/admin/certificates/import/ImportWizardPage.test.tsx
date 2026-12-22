@@ -7,6 +7,7 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-do
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ToastProvider } from '@/components';
 import i18n from '@/i18n';
+import { calendarDay } from '@/lib/calendarDay';
 import { expectNoA11yViolations } from '@/test/axe';
 import { createTestQueryClient } from '@/test/render';
 import { server, setupMswServer } from '@/test/server';
@@ -400,7 +401,7 @@ describe('ImportWizardPage', () => {
     await toPreview(user, 'Full name,Email\nAnna,a@example.com');
     await user.click(startButton());
     const link = await screen.findByRole('link', { name: 'View imported certificates' });
-    const day = new Date().toISOString().slice(0, 10);
+    const day = calendarDay();
     expect(link.getAttribute('href')).toContain(`issuedFrom=${day}&issuedTo=${day}`);
   });
 

@@ -8,9 +8,10 @@ describe('formatDate', () => {
   it('renders a locale-appropriate date for en', () => {
     expect(formatDate('2026-11-04T10:15:30.000Z', 'en')).toBe('Nov 4, 2026');
   });
-  it('uses the UTC calendar day by default and honours a time zone', () => {
-    expect(formatDate('2026-11-04T22:30:00.000Z', 'az')).toBe('04.11.2026');
-    expect(formatDate('2026-11-04T22:30:00.000Z', 'az', 'Asia/Baku')).toBe('05.11.2026');
+  it('uses the calendar day in Baku by default and honours a time zone', () => {
+    expect(formatDate('2026-12-22T22:12:35.000Z', 'az')).toBe('23.12.2026');
+    expect(formatDate('2026-12-22T22:12:35.000Z', 'en')).toBe('Dec 23, 2026');
+    expect(formatDate('2026-12-22T22:12:35.000Z', 'az', 'UTC')).toBe('22.12.2026');
   });
 });
 
@@ -27,6 +28,10 @@ describe('formatDateLong', () => {
   it('renders the long style in the active language', () => {
     expect(formatDateLong('2026-11-04T10:15:30.000Z', 'en')).toBe('November 4, 2026');
     expect(formatDateLong('2026-11-04T10:15:30.000Z', 'az')).toBe('4 noyabr 2026');
+  });
+  it('uses the calendar day in Baku by default', () => {
+    expect(formatDateLong('2026-12-22T22:12:35.000Z', 'az')).toBe('23 dekabr 2026');
+    expect(formatDateLong('2026-12-22T22:12:35.000Z', 'en')).toBe('December 23, 2026');
   });
   it('names every month in az', () => {
     const names = Array.from({ length: 12 }, (_, month) =>
