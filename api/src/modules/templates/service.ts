@@ -25,7 +25,7 @@ import {
 import { SCHEMA_VERSION } from '../../shared/schema-version.js';
 import type { AssetsLogger } from './assets.js';
 import type { TemplateConfig } from './config.js';
-import { NO_CERTIFICATES, type TemplateCertificateCounter } from './certificate-counter.js';
+import type { TemplateCertificateCounter } from './certificate-counter.js';
 import { buildTemplateReference } from './reference.js';
 import {
   TEMPLATES_BUCKET,
@@ -173,7 +173,7 @@ export class DefaultTemplateService implements TemplateService {
     private readonly repository: TemplateRepository,
     private readonly storage: StorageGateway,
     private readonly clock: Clock,
-    private readonly certificateCounter: TemplateCertificateCounter = NO_CERTIFICATES,
+    private readonly certificateCounter: TemplateCertificateCounter,
     private readonly logger?: AssetsLogger,
   ) {}
 
