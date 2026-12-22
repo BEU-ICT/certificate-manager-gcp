@@ -180,9 +180,8 @@ async function main(): Promise<void> {
       (files.get('config.json') ?? fail('fixture config.json missing')).toString('utf8'),
     );
     files.delete('config.json');
-    // Not uploadable parts of the reference folder: golden raster and font licence text.
+    // The golden raster is a test artefact, not part of the package.
     files.delete('golden.png');
-    files.delete('fonts/LICENSE.txt');
     const checked = checkTemplateUpload(configJson, files);
     const templateFiles: TemplateFile[] = [...files].map(([path, body]) => ({ path, body }));
     template = await services.templates.publish({

@@ -4,6 +4,7 @@ import {
   mapPickedFiles,
   precheck,
   referencedFiles,
+  splitSkipped,
   type ConfigState,
   type FsEntry,
   type PackageEntry,
@@ -173,6 +174,33 @@ describe('precheck', () => {
       'layout:fonts/sub/a.ttf',
       'layout:assets/a.svg',
     ]);
+  });
+
+  it('accepts font licence texts but no other text files', () => {
+    const entries = [
+      entry('config.json'),
+      entry('fonts/LICENSE.txt'),
+      entry('fonts/OFL-Inter.txt'),
+      entry('LICENSE.txt'),
+      entry('fonts/notes.txt'),
+      entry('fonts/LICENSE.html'),
+    ];
+    expect(keys(entries, ok())).toEqual([
+      'layout:LICENSE.txt',
+      'layout:fonts/notes.txt',
+      'layout:fonts/LICENSE.html',
+    ]);
+  });
+
+  it('leaves out only the golden.png of the package root', () => {
+    const { entries, skipped } = splitSkipped([
+      entry('config.json'),
+      entry('golden.png'),
+      entry('assets/golden.png'),
+    ]);
+    expect(entries.map((e) => e.path)).toEqual(['config.json', 'assets/golden.png']);
+    expect(skipped.map((e) => e.path)).toEqual(['golden.png']);
+    expect(keys([], { status: 'missing' })).toEqual(['configMissing:']);
   });
 
   it('flags an oversize config.json', () => {

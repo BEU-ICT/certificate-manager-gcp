@@ -239,6 +239,33 @@ describe('TemplateUploadPage', () => {
     );
   });
 
+  it('uploads a reference folder: sends the font licence, leaves golden.png out and says so', async () => {
+    let form: FormData | undefined;
+    server.use(
+      ...lookups(),
+      http.post(UPLOAD, async ({ request }) => {
+        form = await request.formData();
+        return HttpResponse.json(RESULT, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await fillTarget(user);
+    await pickFolder(user, [
+      ...goodFolder(),
+      pick('LICENSE.txt', 'OFL', 'my-template/fonts/LICENSE.txt'),
+      pick('golden.png', 10, 'my-template/golden.png'),
+    ]);
+    expect(await screen.findByText(/^golden\.png will not be uploaded/)).toBeInTheDocument();
+    expect(screen.getByText(/4 files selected/)).toBeInTheDocument();
+    expect(screen.queryByText('Fix these problems before uploading')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+
+    expect(await screen.findByRole('heading', { name: 'Template uploaded' })).toBeInTheDocument();
+    expect((form?.get('fonts/LICENSE.txt') as File).name).toBe('fonts/LICENSE.txt');
+    expect(form?.has('golden.png')).toBe(false);
+  });
+
   it('renders 422 findings grouped by file, keeps the files and allows a retry', async () => {
     let attempts = 0;
     server.use(

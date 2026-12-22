@@ -8,6 +8,7 @@ import {
   templateKey,
   type PublishTemplateInput,
   type TemplateConfig,
+  packageLayoutProblem,
 } from '../../src/modules/templates/index.js';
 import { buildServices } from '../../src/services.js';
 import {
@@ -128,6 +129,43 @@ describe('TemplateService.publish', () => {
       (await ctx.services.templates.getLatest(ctx.org.id, ctx.event.id, 'attendance'))?.version,
     ).toBe(1);
   });
+
+  it('stores and copies the font licence as plain text and refuses other text files', async () => {
+    const licence = { path: 'fonts/LICENSE.txt', body: Buffer.from('SIL OFL 1.1') };
+    const created = await ctx.services.templates.publish({
+      ...ctx.input,
+      files: [...ctx.input.files, licence],
+    });
+    const key = `templates/${created.reference}/fonts/LICENSE.txt`;
+    expect((await ctx.storage.get('templates', key))?.toString()).toBe('SIL OFL 1.1');
+    const copied = await ctx.services.templates.copy({
+      sourceReference: created.reference,
+      target: ctx.input,
+      createdBy: 'admin-1',
+    });
+    expect(copied.files.map((f) => f.path)).toContain('fonts/LICENSE.txt');
+    await expect(
+      ctx.services.templates.publish({
+        ...ctx.input,
+        files: [...ctx.input.files, { path: 'fonts/notes.txt', body: Buffer.from('x') }],
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it.each(['fonts/LICENSE.txt', 'fonts/LICENCE-NotoSans.txt', 'fonts/OFL.txt'])(
+    'allows the font licence %s',
+    (path) => expect(packageLayoutProblem(path)).toBeUndefined(),
+  );
+
+  it.each([
+    'golden.png',
+    'LICENSE.txt',
+    'assets/LICENSE.txt',
+    'fonts/LICENSE.txt.exe',
+    'fonts/LICENSE.html',
+    'fonts/LICENSEE.txt',
+    'fonts/a/LICENSE.txt',
+  ])('refuses %s', (path) => expect(packageLayoutProblem(path)).toBeDefined());
 
   it('gives concurrent callers v0 and v1 without overwriting files', async () => {
     const [a, b] = await Promise.all([

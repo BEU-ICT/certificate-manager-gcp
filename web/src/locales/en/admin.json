@@ -302,6 +302,7 @@
       "selected_other": "{{count}} files selected ({{size}})",
       "clear": "Clear selection",
       "tree": "Files in the package",
+      "skipped": "{{path}} will not be uploaded: it is a comparison image, not part of the package.",
       "checks": "Fix these problems before uploading",
       "check": {
         "configMissing": "config.json is missing.",
@@ -312,7 +313,7 @@
         "badName": "{{path}}: the file name is not allowed (use letters, digits, . _ - and / only, at most 100 characters).",
         "fileTooLarge": "{{path}} is larger than {{max}} MB.",
         "referencedMissing": "config.json refers to {{file}} ({{path}}), which is not in the package.",
-        "layout": "{{path}}: this file is not allowed here (use background.svg, fonts/<name>.ttf or assets/<name>.png, .jpg, .jpeg)."
+        "layout": "{{path}}: this file is not allowed here (use background.svg, fonts/<name>.ttf, a licence text such as fonts/LICENSE.txt or assets/<name>.png, .jpg, .jpeg)."
       },
       "errors": {
         "typeRequired": "Select a type",

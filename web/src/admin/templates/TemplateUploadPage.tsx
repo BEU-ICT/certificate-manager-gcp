@@ -15,6 +15,7 @@ import { formatBytes } from './format';
 import {
   precheck,
   readConfig,
+  splitSkipped,
   totalBytes,
   type ConfigState,
   type PackageEntry,
@@ -35,6 +36,8 @@ const WARNING_CODES = new Set([
 
 interface Selection {
   entries: PackageEntry[];
+  /** Files of the folder that are not part of the package and are not sent. */
+  skipped: PackageEntry[];
   config: ConfigState;
 }
 
@@ -197,11 +200,12 @@ export default function TemplateUploadPage() {
         }
       : { organizationId, eventId, type };
 
-  async function onEntries(entries: PackageEntry[]) {
+  async function onEntries(all: PackageEntry[]) {
     const id = ++picked.current;
+    const { entries, skipped } = splitSkipped(all);
     const config = await readConfig(entries);
     if (id !== picked.current) return;
-    setSelection({ entries, config });
+    setSelection({ entries, skipped, config });
     setFailure(null);
     setPickFailed(false);
   }
@@ -455,6 +459,11 @@ export default function TemplateUploadPage() {
                   </li>
                 ))}
             </ul>
+            {selection.skipped.map(({ path }) => (
+              <p key={path} role="status" className="rounded-control bg-warning-soft p-3 text-ink">
+                {t('admin:templates.uploadForm.skipped', { path })}
+              </p>
+            ))}
             {issues.length > 0 ? (
               <div role="alert" className="rounded-control bg-danger-soft p-3">
                 <h3 className="font-semibold text-danger">

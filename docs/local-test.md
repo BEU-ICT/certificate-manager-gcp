@@ -89,7 +89,7 @@ Each step: do it, compare with **Expect**, record Pass/Fail in the [results tabl
 ### D. Templates
 
 15. **List and detail.** Open Templates > the seeded template. _Expect:_ reference `…-attendance-v0`, a read-only view of `config.json`, the file list, a copy-reference button.
-16. **Upload (valid).** Upload > pick the folder `docs/templates/portrait` for "QA Event" / type `attendance`. _Expect:_ success; a new template `qa-organization-qa-event-attendance-v0` (version number increases per upload of the same event and type); warnings such as `UNREFERENCED_FILE fonts/LICENSE.txt` are shown but do not block.
+16. **Upload (valid).** Upload > pick the folder `docs/templates/portrait` for "QA Event" / type `attendance`. _Expect:_ success; a new template `qa-organization-qa-event-attendance-v0` (version number increases per upload of the same event and type); the form says that `golden.png` is left out; warnings such as `UNREFERENCED_FILE fonts/LICENSE.txt` are shown but do not block.
 17. **Upload errors.** Upload each folder from `api/.local-data/fixtures/templates/`:
 
     | Folder        | Expect                                                        |
