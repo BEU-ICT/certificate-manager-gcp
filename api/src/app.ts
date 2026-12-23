@@ -55,8 +55,8 @@ export interface AppDeps {
   emailDailyCap?: number;
   /** Metrics flush interval in ms (default 60 000); tests only. */
   rateLimitMetricsIntervalMs?: number;
-  /** Bases for public PDF links (config.publicBaseUrl / pdfPublicBaseUrl); defaults to the local-dev values. */
-  publicUrls?: PublicUrls;
+  /** Origin of public links (config.publicBaseUrl); defaults to the local-dev value. PDF links come from the storage adapter. */
+  publicBaseUrl?: string;
   /**
    * Send-email task handler shared with the in-process queue (built by compose.ts). Without it a
    * default handler (placeholder sender address) is built from `ports`; used by tests.
@@ -73,10 +73,7 @@ const REQUEST_TIMEOUT_MS = 55_000;
 const KEEP_ALIVE_TIMEOUT_MS = 65_000;
 /** Same as the default of EMAIL_DAILY_CAP. */
 const DEFAULT_EMAIL_DAILY_CAP = 300;
-const DEFAULT_PUBLIC_URLS: PublicUrls = {
-  publicBaseUrl: 'http://localhost:5173',
-  pdfPublicBaseUrl: 'http://localhost:8080',
-};
+const DEFAULT_PUBLIC_BASE_URL = 'http://localhost:5173';
 
 /** Pure factory: no side effects at import time, no environment access. */
 export function buildApp(deps: AppDeps = {}): FastifyInstance {
@@ -139,19 +136,21 @@ export function buildApp(deps: AppDeps = {}): FastifyInstance {
   );
   const services = deps.services ?? (deps.ports ? buildServices(deps.ports) : undefined);
   if (services) {
+    const publicBaseUrl = deps.publicBaseUrl ?? DEFAULT_PUBLIC_BASE_URL;
+    const urls: PublicUrls = { publicBaseUrl, pdfUrl: services.storedPdfUrl };
     adminOrganizationRoutes(app, services);
     adminEventRoutes(app, services);
     adminTemplateRoutes(app, services, {
-      publicBaseUrl: (deps.publicUrls ?? DEFAULT_PUBLIC_URLS).publicBaseUrl,
+      publicBaseUrl,
       ...(deps.ports && { clock: deps.ports.clock }),
     });
-    publicCertificateRoutes(app, services, deps.publicUrls ?? DEFAULT_PUBLIC_URLS);
-    publicCertificatePdfRoutes(app, services, deps.publicUrls ?? DEFAULT_PUBLIC_URLS, deps.flags);
-    adminCertificateRoutes(app, services, deps.publicUrls ?? DEFAULT_PUBLIC_URLS);
+    publicCertificateRoutes(app, services, urls);
+    publicCertificatePdfRoutes(app, services, urls, deps.flags);
+    adminCertificateRoutes(app, services, urls);
     adminCertificateRevocationRoutes(app, services);
     adminCertificateResendEmailRoutes(app, services);
     if (services.issuance) {
-      adminCertificateIssuanceRoutes(app, services, deps.publicUrls ?? DEFAULT_PUBLIC_URLS);
+      adminCertificateIssuanceRoutes(app, services, urls);
       adminCertificateBulkIssuanceRoutes(app, services, deps.flags);
     }
     adminStatsRoutes(app, services);
@@ -165,7 +164,7 @@ export function buildApp(deps: AppDeps = {}): FastifyInstance {
             certificates: services.certificates,
             emailSender: deps.ports.emailSender,
             logger: app.log,
-            publicBaseUrl: (deps.publicUrls ?? DEFAULT_PUBLIC_URLS).publicBaseUrl,
+            publicBaseUrl,
             from: { address: 'certificates@example.com' },
           }),
         now: () => deps.ports!.clock.now().getTime(),

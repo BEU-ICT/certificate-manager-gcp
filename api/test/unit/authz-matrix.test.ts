@@ -35,7 +35,6 @@ import {
  * `authz-deployed.test.ts`.
  */
 
-const URLS = { publicBaseUrl: 'https://app.test', pdfPublicBaseUrl: 'https://pdf.test' };
 const admin = { authorization: `Bearer ${ADMIN_TOKEN}` };
 
 const apps: FastifyInstance[] = [];
@@ -56,7 +55,7 @@ function setup(fakes: Fakes = createFakes()) {
   const app = buildApp({
     ports: fakes,
     services,
-    publicUrls: URLS,
+    publicBaseUrl: 'https://app.test',
     // The matrix sends many requests from one client; the limiters are tested elsewhere.
     adminRateLimitPerMin: 100_000,
     adminPreAuthRateLimitPerMin: 100_000,
@@ -165,7 +164,7 @@ describe('matrix self-tests (a new unprotected or untested admin route fails the
         nested: [{ PdfPath: 'x' }],
         note: 'write to a@b.co',
         other: 'pdfs/abc.pdf',
-        pdfUrl: 'https://pdf.test/pdfs/abc.pdf',
+        pdfUrl: 'https://storage.example.test/pdfs/abc.pdf',
       }),
     ).toEqual([
       '$.email: forbidden key',
@@ -173,9 +172,9 @@ describe('matrix self-tests (a new unprotected or untested admin route fails the
       '$.note: email-shaped string',
       '$.other: storage object name outside pdfUrl',
     ]);
-    expect(findPublicLeaks({ pdfUrl: 'https://pdf.test/pdfs/abc.pdf', ownerName: 'A' })).toEqual(
-      [],
-    );
+    expect(
+      findPublicLeaks({ pdfUrl: 'https://storage.example.test/pdfs/abc.pdf', ownerName: 'A' }),
+    ).toEqual([]);
   });
 });
 
@@ -225,7 +224,7 @@ describe('public routes expose only the whitelist', () => {
       const direct = (
         await app.inject({ method: 'GET', url: `/api/v1/public/certificates/${WITH_PDF}` })
       ).json();
-      expect(direct.pdfUrl).toBe('https://pdf.test/pdfs/tok-123.pdf');
+      expect(direct.pdfUrl).toBe('https://storage.example.test/pdfs/tok-123.pdf');
       const revoked = (
         await app.inject({ method: 'GET', url: `/api/v1/public/certificates/${REVOKED}` })
       ).json();
@@ -259,7 +258,7 @@ describe('public routes expose only the whitelist', () => {
         url: `/api/v1/public/certificates/${WITH_PDF}/pdf`,
       });
       expect(ok.statusCode).toBe(302);
-      expect(ok.headers['location']).toBe('https://pdf.test/pdfs/tok-123.pdf');
+      expect(ok.headers['location']).toBe('https://storage.example.test/pdfs/tok-123.pdf');
       expect(ok.payload).not.toMatch(/pdfs\/|@/u);
     },
   };

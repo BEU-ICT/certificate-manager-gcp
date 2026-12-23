@@ -61,10 +61,7 @@ export function describeCertificateIssuanceApi(
       ports: fakes,
       services,
       adminRateLimitPerMin: 100_000,
-      publicUrls: {
-        publicBaseUrl: 'https://app.example.test/',
-        pdfPublicBaseUrl: 'https://pdf.test',
-      },
+      publicBaseUrl: 'https://app.example.test/',
       ...(options.logs && { log: { level: 'info' as const, destination: options.logs } }),
     });
     const body = (overrides: Record<string, unknown> = {}) => ({

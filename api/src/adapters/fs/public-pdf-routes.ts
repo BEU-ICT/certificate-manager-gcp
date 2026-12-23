@@ -3,7 +3,7 @@ import { FsStorageGateway, isSafeKey } from './storage-gateway.js';
 
 /**
  * Local stand-in for the public PDF bucket: `GET|HEAD /pdfs/<key>` serves stored PDFs so that the
- * redirect of `/api/v1/public/certificates/:id/pdf` (to `PDF_PUBLIC_BASE_URL/pdfs/<key>`) works
+ * redirect of `/api/v1/public/certificates/:id/pdf` (to `FsStorageGateway.publicUrl`) works
  * when `PDF_PUBLIC_BASE_URL` points at this API. Read-only, no listing, `Cache-Control: no-cache`.
  */
 export function registerFsPublicPdfRoutes(app: FastifyInstance, storage: FsStorageGateway): void {

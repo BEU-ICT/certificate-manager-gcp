@@ -76,7 +76,7 @@ export class FakeStorageGateway implements StorageGateway {
   }
 
   publicUrl(key: string): string {
-    return `https://storage.example.test/pdfs/${key}`;
+    return `https://storage.example.test/pdfs/${key.split('/').map(encodeURIComponent).join('/')}`;
   }
 
   private run<T>(operation: () => T): Promise<T> {

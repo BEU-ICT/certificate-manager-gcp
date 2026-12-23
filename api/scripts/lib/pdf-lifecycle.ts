@@ -241,8 +241,8 @@ export async function verifyPdfLifecycle(options: LifecycleOptions): Promise<Lif
       log('SKIP bucket-listing: --skip-bucket-listing');
     } else {
       await step('bucket-listing-denied', async () => {
-        const cut = bucketUrl.indexOf('/pdfs/');
-        const root = cut >= 0 ? bucketUrl.slice(0, cut + 1) : new URL('/', bucketUrl).toString();
+        // PDF keys have no folders, so the bucket root is the "directory" of the object.
+        const root = new URL('.', bucketUrl).toString();
         for (const url of [root, `${root}?prefix=`]) {
           const response = await send(url);
           expect(

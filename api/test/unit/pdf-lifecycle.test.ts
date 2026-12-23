@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { verifyPdfLifecycle } from '../../scripts/lib/pdf-lifecycle.js';
 
 const API = 'https://api.test';
-const BUCKET = 'https://pdfs.test';
-const OBJECT = `${BUCKET}/pdfs/tok.pdf`;
+// Cloud Storage shape: the bucket is the first path segment, objects sit directly below it.
+const BUCKET = 'https://storage.test/p-pdfs';
+const OBJECT = `${BUCKET}/tok.pdf`;
 
 interface Behaviour {
   /** Status for conditional requests after revocation. */

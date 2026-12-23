@@ -86,7 +86,7 @@ async function setup(...certs: Certificate[]) {
   for (const c of certs) await repo.create(c);
   app = buildApp({
     ports: { ...createFakes(), certificates: repo },
-    publicUrls: { publicBaseUrl: 'https://app.test/', pdfPublicBaseUrl: 'https://pdf.test' },
+    publicBaseUrl: 'https://app.test/',
   });
   return repo;
 }
@@ -114,7 +114,9 @@ describe('GET /api/v1/public/certificates/{id}', () => {
 
   it('active with PDF returns the direct URL', async () => {
     await setup(cert(ID, { pdfPath: 'tok123.pdf' }));
-    expect((await get(ID)).json<PublicBody>().pdfUrl).toBe('https://pdf.test/pdfs/tok123.pdf');
+    expect((await get(ID)).json<PublicBody>().pdfUrl).toBe(
+      'https://storage.example.test/pdfs/tok123.pdf',
+    );
   });
 
   it('revoked keeps the public fields, has no pdfUrl and leaks no revocation data', async () => {

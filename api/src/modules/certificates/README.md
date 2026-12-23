@@ -22,7 +22,7 @@ Issue certificates (single and bulk), serve the public verification lookup, list
 
 ## Admin read side (`query-service.ts`)
 
-`CertificateQueryService` (`Services.certificateQueries`) offers `list(filter, page)`, `count(filter)` and `get(id)` over `CertificateRepository`; `get` uses `parseCertificateId`, so malformed and unknown IDs both raise `NotFoundError`. The HTTP layer (`src/http/routes/admin-certificates.ts`, DTOs in `src/http/dto/admin/certificate.ts`) serves `GET /api/v1/admin/certificates` (summaries, no e-mail address, `hasEmail` only), `/count` and `/{id}` (full DTO with `email`, `publicUrl` = `PUBLIC_BASE_URL/c/<id>`, `pdfUrl` = `PDF_PUBLIC_BASE_URL/<pdfPath>` or null; `pdfPath` itself is never returned). Date filters: `YYYY-MM-DD` covers the whole UTC day (`issuedTo` inclusive); an ISO date-time is inclusive for `issuedFrom` and exclusive for `issuedTo`; at most 5 years.
+`CertificateQueryService` (`Services.certificateQueries`) offers `list(filter, page)`, `count(filter)` and `get(id)` over `CertificateRepository`; `get` uses `parseCertificateId`, so malformed and unknown IDs both raise `NotFoundError`. The HTTP layer (`src/http/routes/admin-certificates.ts`, DTOs in `src/http/dto/admin/certificate.ts`) serves `GET /api/v1/admin/certificates` (summaries, no e-mail address, `hasEmail` only), `/count` and `/{id}` (full DTO with `email`, `publicUrl` = `PUBLIC_BASE_URL/c/<id>`, `pdfUrl` = `StorageGateway.publicUrl(<pdfPath>)` or null; `pdfPath` itself is never returned). Date filters: `YYYY-MM-DD` covers the whole UTC day (`issuedTo` inclusive); an ISO date-time is inclusive for `issuedFrom` and exclusive for `issuedTo`; at most 5 years.
 
 ## Owned data
 

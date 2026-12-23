@@ -56,8 +56,7 @@ export function publicCertificatePdfRoutes(
             assertFlagEnabled(flags, 'publicPdfGeneration');
           },
         });
-        const base = urls.pdfPublicBaseUrl.replace(/\/+$/, '');
-        return reply.header('cache-control', 'no-store').redirect(`${base}/pdfs/${pdfPath}`, 302);
+        return reply.header('cache-control', 'no-store').redirect(urls.pdfUrl(pdfPath), 302);
       },
     );
     done();

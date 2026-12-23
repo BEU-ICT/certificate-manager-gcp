@@ -118,6 +118,8 @@ export interface Services {
   readonly pdf: PdfService;
   /** On-demand public PDF generation and lookup (pdf module). */
   readonly publicPdf: PublicPdfService;
+  /** Public address of a stored PDF; the storage adapter alone knows where it puts objects. */
+  readonly storedPdfUrl: (pdfPath: string) => string;
   /** Single issuance; present only when `buildServices` got a `fitChecker` (see certificates README). */
   readonly issuance?: CertificateIssuanceService;
 }

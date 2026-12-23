@@ -191,8 +191,8 @@ export function toAdminCertificateSummaryDto(
 export interface CertificateUrls {
   /** `PUBLIC_BASE_URL`: the web app; the verification page is `<base>/c/<id>`. */
   publicBaseUrl: string;
-  /** `PDF_PUBLIC_BASE_URL`: the PDF bucket; the object is `<base>/<pdfPath>`. */
-  pdfPublicBaseUrl: string;
+  /** Public address of a stored PDF (`Services.storedPdfUrl`); never build it by hand. */
+  pdfUrl: (pdfPath: string) => string;
 }
 
 const trimSlash = (url: string): string => url.replace(/\/+$/, '');
@@ -223,9 +223,7 @@ export function toAdminCertificateDto(
     emailSentAt: iso(c.emailSentAt),
     emailLastError: c.emailLastError ?? null,
     publicUrl: `${trimSlash(urls.publicBaseUrl)}/c/${encodeURIComponent(c.id)}`,
-    pdfUrl: c.pdfPath
-      ? `${trimSlash(urls.pdfPublicBaseUrl)}/${c.pdfPath.split('/').map(encodeURIComponent).join('/')}`
-      : null,
+    pdfUrl: c.pdfPath ? urls.pdfUrl(c.pdfPath) : null,
     pdfGeneratedAt: iso(c.pdfGeneratedAt),
     legacy: c.legacy ?? null,
     createdBy: c.createdBy,

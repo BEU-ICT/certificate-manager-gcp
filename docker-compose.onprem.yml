@@ -13,8 +13,8 @@ x-api-env:
   GCP_PROJECT: onprem
   SERVICE_URL: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN}
   PUBLIC_BASE_URL: ${PUBLIC_ORIGIN}
-  # The API appends /pdfs/<key>; nginx maps /pdfs/ to the cm-pdfs bucket.
-  PDF_PUBLIC_BASE_URL: ${PUBLIC_ORIGIN}
+  # The API appends /<key>; nginx maps /pdfs/ to the cm-pdfs bucket.
+  PDF_PUBLIC_BASE_URL: ${PUBLIC_ORIGIN}/pdfs
   BOOTSTRAP_ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
   DB_ADAPTER: postgres
   DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:?}

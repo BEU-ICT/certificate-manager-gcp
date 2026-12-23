@@ -123,7 +123,7 @@ export class GcsStorageGateway implements StorageGateway {
   }
 
   publicUrl(key: string): string {
-    return `${this.baseUrl}/${key}`;
+    return `${this.baseUrl}/${key.split('/').map(encodeURIComponent).join('/')}`;
   }
 
   private bucket(kind: BucketKind): GcsBucketLike {

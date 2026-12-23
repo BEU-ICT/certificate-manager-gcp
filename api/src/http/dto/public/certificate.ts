@@ -28,17 +28,15 @@ export const PublicCertificateParamsDto = z.object({ id: z.string() });
 export interface PublicUrls {
   /** `PUBLIC_BASE_URL`: origin of the public API/site. */
   publicBaseUrl: string;
-  /** `PDF_PUBLIC_BASE_URL`: origin serving the PDF bucket. */
-  pdfPublicBaseUrl: string;
+  /** Public address of a stored PDF (`Services.storedPdfUrl`); never build it by hand. */
+  pdfUrl: (pdfPath: string) => string;
 }
 
 const trimSlashes = (url: string): string => url.replace(/\/+$/, '');
 
 export function publicPdfUrl(certificate: Certificate, urls: PublicUrls): string | null {
   if (certificate.status === 'revoked') return null;
-  if (certificate.pdfPath) {
-    return `${trimSlashes(urls.pdfPublicBaseUrl)}/pdfs/${certificate.pdfPath}`;
-  }
+  if (certificate.pdfPath) return urls.pdfUrl(certificate.pdfPath);
   return `${trimSlashes(urls.publicBaseUrl)}/api/v1/public/certificates/${certificate.id}/pdf`;
 }
 
