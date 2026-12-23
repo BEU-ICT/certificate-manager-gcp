@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # On-prem web image: builds the SPA with the OIDC auth provider and serves it with nginx.
 # Build context is the REPOSITORY ROOT (npm workspaces): docker build -f web/Dockerfile .
-ARG NODE_IMAGE=node@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
+ARG NODE_IMAGE=node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
 
 FROM ${NODE_IMAGE} AS build

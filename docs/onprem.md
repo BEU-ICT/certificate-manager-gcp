@@ -17,7 +17,7 @@ backups, upgrades, monitoring and a hardening checklist. Kubernetes is covered b
 
 Prerequisites:
 
-- Linux host (x86-64), Docker Engine 24+ with the Compose plugin, `openssl`, `git`, Node 22 only if you run the optional seed script.
+- Linux host (x86-64), Docker Engine 24+ with the Compose plugin, `openssl`, `git`, Node 24 only if you run the optional seed script.
 - A DNS name for the web app and, for production, a certificate from your CA (or ACME). The reference stack uses a self-signed one.
 - An SMTP relay you are allowed to send through (host, port, STARTTLS, credentials) and a sender address on a domain with SPF/DKIM set up.
 - An OIDC provider (Keycloak, Authentik, Entra ID, ...): issuer URL, JWKS URI, an SPA client (authorization code + PKCE) and an `admin` role/claim for administrators.
