@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, useToast } from '@/components';
 
-/** Copies `value` to the clipboard; reports the result in a toast. */
+/** Icon button that copies `value` to the clipboard; reports the result in a toast. */
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const { t } = useTranslation('admin');
   const toast = useToast();
@@ -19,8 +20,14 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
     }
   }
   return (
-    <Button variant="ghost" aria-label={label} disabled={busy} onClick={() => void copy()}>
-      {t('templates.copyLabel')}
-    </Button>
+    <Button
+      variant="ghost"
+      icon={Copy}
+      className="shrink-0 px-2"
+      aria-label={label}
+      title={label}
+      disabled={busy}
+      onClick={() => void copy()}
+    />
   );
 }

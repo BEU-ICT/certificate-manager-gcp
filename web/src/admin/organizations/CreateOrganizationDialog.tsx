@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isApiError } from '@/api';
-import { Button, Dialog, TextField, useToast } from '@/components';
+import { Alert, Button, Dialog, TextField, useToast } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { isValidSlug, slugify, SLUG_MAX_LENGTH } from '@/lib/slug';
 import { slugTaken, useCreateOrganization } from './api';
@@ -53,7 +53,10 @@ export function CreateOrganizationDialog({ onClose }: { onClose: () => void }) {
 
   const nameField = register('name', {
     onChange: (event: { target: { value: string } }) => {
-      if (!slugEdited) setValue('slug', slugify(event.target.value));
+      if (!slugEdited) {
+        // Setting a value does not re-check it: do that while an error is shown.
+        setValue('slug', slugify(event.target.value), { shouldValidate: Boolean(errors.slug) });
+      }
       setSuggestion(null);
     },
   });
@@ -104,9 +107,9 @@ export function CreateOrganizationDialog({ onClose }: { onClose: () => void }) {
         className="flex flex-col gap-4"
       >
         {failure ? (
-          <p role="alert" className="rounded-control bg-danger-soft p-3 font-medium text-danger">
+          <Alert tone="danger" role="alert">
             {failure}
-          </p>
+          </Alert>
         ) : null}
         <TextField
           label={t('organizations.fields.name')}

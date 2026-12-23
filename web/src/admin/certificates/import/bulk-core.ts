@@ -11,7 +11,7 @@ export interface RowIssue {
   field: ColumnId;
   code: IssueCode;
   max?: number | undefined;
-  /** Set for problems reported by the server; shown as written. */
+  /** Set for problems reported by the server; localized when shown (`serverMessage`). */
   serverMessage?: string | undefined;
 }
 

@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ToastProvider } from '@/components';
+import i18n from '@/i18n';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderWithProviders } from '@/test/render';
 import { server, setupMswServer } from '@/test/server';
@@ -219,7 +220,7 @@ describe('IssueCertificatePage', () => {
       within(list)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['React×', 'Node×']);
+    ).toEqual(['React', 'Node']);
 
     await user.type(input, 'y'.repeat(41) + '{Enter}');
     expect(await screen.findByText('A skill must have at most 40 characters.')).toBeInTheDocument();
@@ -231,6 +232,56 @@ describe('IssueCertificatePage', () => {
     await user.clear(input);
     await user.click(screen.getByRole('button', { name: 'Remove skill Node' }));
     expect(within(list).getAllByRole('listitem')).toHaveLength(9);
+  });
+
+  it('splits pasted skills at the commas', async () => {
+    lookups();
+    const user = userEvent.setup();
+    renderPage();
+    const input = await screen.findByLabelText(/^Skills/);
+    const chips = () =>
+      within(screen.getByRole('list', { name: 'Added skills' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent);
+
+    await user.click(input);
+    await user.paste('Cloud, DevOps,');
+    expect(chips()).toEqual(['Cloud', 'DevOps']);
+    expect(input).toHaveValue('');
+
+    // Text after the last comma stays editable and is added on leaving the field.
+    await user.paste('cloud,,React,Node');
+    expect(chips()).toEqual(['Cloud', 'DevOps', 'React']);
+    expect(input).toHaveValue('Node');
+    await user.tab();
+    expect(chips()).toEqual(['Cloud', 'DevOps', 'React', 'Node']);
+  });
+
+  it('keeps pasted skills that cannot be added in the field', async () => {
+    lookups();
+    const user = userEvent.setup();
+    renderPage();
+    const input = await screen.findByLabelText(/^Skills/);
+    const count = () =>
+      within(screen.getByRole('list', { name: 'Added skills' })).getAllByRole('listitem').length;
+
+    await user.click(input);
+    await user.paste(`One,${'y'.repeat(41)},Two`);
+    expect(await screen.findByText('A skill must have at most 40 characters.')).toBeInTheDocument();
+    expect(count()).toBe(1);
+    expect(input).toHaveValue(`${'y'.repeat(41)},Two`);
+
+    // Shortening the long skill does not add it before the user is done.
+    await user.type(input, '{Backspace}', { initialSelectionStart: 41, initialSelectionEnd: 41 });
+    expect(count()).toBe(1);
+    await user.type(input, '{Enter}');
+    expect(count()).toBe(3);
+    expect(input).toHaveValue('');
+
+    await user.paste('a,b,c,d,e,f,g,h,i');
+    expect(await screen.findByText('At most 10 skills are allowed.')).toBeInTheDocument();
+    expect(count()).toBe(10);
+    expect(input).toHaveValue('h,i');
   });
 
   it('issues, shows the success panel and keeps the settings for another one', async () => {
@@ -312,6 +363,14 @@ describe('IssueCertificatePage', () => {
     expect(screen.getByLabelText(/^Subject/)).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('Some texts do not fit the template');
     expect(screen.getByLabelText(/^Email address/)).not.toHaveAttribute('aria-invalid');
+
+    // The server text follows the language switcher.
+    await act(() => i18n.changeLanguage('az'));
+    expect(await screen.findByLabelText(/^Sahibinin adı/)).toHaveAccessibleDescription(
+      /Mətn ən kiçik ölçüdə \(14 pt\) 3 sətir tutur/,
+    );
+    expect(screen.queryByText(/Text needs/)).not.toBeInTheDocument();
+    await act(() => i18n.changeLanguage('en'));
   });
 
   it.each(['TEMPLATE_MISMATCH', 'TEMPLATE_NOT_FOUND', 'EVENT_ORG_MISMATCH'])(

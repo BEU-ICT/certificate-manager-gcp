@@ -131,7 +131,7 @@ describe('revoke dialog', () => {
     expect(await screen.findByText('Certificate revoked.')).toBeInTheDocument();
     expect(bodies).toEqual([{ reason: '<b>Issued</b> by mistake' }]);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await screen.findByText('Revoked')).toBeInTheDocument();
+    expect(await screen.findAllByText('Revoked')).toHaveLength(2);
     // Plain text: the markup is shown, not interpreted.
     expect(screen.getByText('Issued by mistake')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument();

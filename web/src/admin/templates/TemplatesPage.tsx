@@ -1,11 +1,15 @@
 import { useState } from 'react';
+import { FilterX, LayoutTemplate, SearchX, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { isApiError } from '@/api';
 import {
   Badge,
+  Button,
+  buttonClass,
   EmptyState,
   ErrorState,
+  FilterPanel,
   Pagination,
   Select,
   Skeleton,
@@ -68,7 +72,7 @@ export default function TemplatesPage() {
         <div className="flex items-center gap-1">
           <Link
             to={`/admin/templates/${encodeURIComponent(row.reference)}`}
-            className="font-mono text-primary underline"
+            className="min-w-0 wrap-anywhere font-mono font-medium text-primary underline-offset-4 hover:underline"
           >
             {row.reference}
           </Link>
@@ -80,11 +84,15 @@ export default function TemplatesPage() {
       ),
     },
     {
-      key: 'organization',
-      header: t('templates.columns.organization'),
-      cell: (row) => row.organizationSlug,
+      key: 'event',
+      header: t('templates.columns.event'),
+      cell: (row) => (
+        <span className="flex min-w-0 flex-col wrap-anywhere">
+          <span>{row.eventSlug}</span>{' '}
+          <span className="text-xs text-ink-muted">{row.organizationSlug}</span>
+        </span>
+      ),
     },
-    { key: 'event', header: t('templates.columns.event'), cell: (row) => row.eventSlug },
     {
       key: 'type',
       header: t('templates.columns.type'),
@@ -103,17 +111,27 @@ export default function TemplatesPage() {
     {
       key: 'createdAt',
       header: t('templates.columns.createdAt'),
-      cell: (row) => formatDate(row.createdAt, language),
+      cell: (row) => (
+        <span className="whitespace-nowrap">{formatDate(row.createdAt, language)}</span>
+      ),
     },
   ];
 
   const uploadButton = (
-    <Link
-      to="/admin/templates/new"
-      className="inline-flex min-h-11 items-center justify-center rounded-control border border-transparent bg-primary px-4 py-2 text-base font-medium text-white hover:bg-primary-hover"
-    >
+    <Link to="/admin/templates/new" className={buttonClass()}>
+      <Upload aria-hidden="true" className="size-5 shrink-0" />
       {t('templates.upload')}
     </Link>
+  );
+
+  const clearButton = (
+    <Button
+      variant="secondary"
+      icon={FilterX}
+      onClick={() => setFilters({ organizationId: '', eventId: '', type: '' })}
+    >
+      {t('certificates.clearFilters')}
+    </Button>
   );
 
   let body;
@@ -137,11 +155,21 @@ export default function TemplatesPage() {
   } else if (data.items.length === 0 && cursors.length === 1) {
     body = (
       <EmptyState
+        icon={filtered ? SearchX : LayoutTemplate}
         title={filtered ? t('templates.empty.filteredTitle') : t('templates.empty.title')}
         description={
           filtered ? t('templates.empty.filteredDescription') : t('templates.empty.description')
         }
-        action={uploadButton}
+        action={
+          filtered ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              {clearButton}
+              {uploadButton}
+            </div>
+          ) : (
+            uploadButton
+          )
+        }
       />
     );
   } else {
@@ -188,7 +216,10 @@ export default function TemplatesPage() {
         </h1>
         {data && (data.items.length > 0 || filtered) ? uploadButton : null}
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <FilterPanel
+        activeCount={[organizationId, eventId, type].filter(Boolean).length}
+        className="md:grid-cols-3"
+      >
         <OrganizationSelect
           label={t('templates.fields.organization')}
           placeholder={t('templates.filter.allOrganizations')}
@@ -214,7 +245,10 @@ export default function TemplatesPage() {
           }))}
           onChange={(event) => setFilters({ type: event.target.value })}
         />
-      </div>
+      </FilterPanel>
+      {filtered && data && data.items.length > 0 ? (
+        <div className="flex justify-end">{clearButton}</div>
+      ) : null}
       {body}
     </section>
   );

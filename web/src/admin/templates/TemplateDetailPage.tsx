@@ -1,8 +1,19 @@
 import { lazy, Suspense, useState } from 'react';
+import { ArrowLeft, ChevronDown, ChevronUp, CopyPlus, Eye, File, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { isApiError } from '@/api';
-import { Badge, Button, EmptyState, ErrorState, Skeleton, Spinner } from '@/components';
+import {
+  Alert,
+  Badge,
+  Button,
+  buttonClass,
+  EmptyState,
+  ErrorState,
+  iconLinkClass,
+  Skeleton,
+  Spinner,
+} from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
 import { certificateTypeLabel } from '@/lib/certificateTypes';
@@ -12,6 +23,8 @@ import { CopyButton } from './CopyButton';
 import { CopyTemplateDialog } from './CopyTemplateDialog';
 import { formatBytes } from './format';
 import { PreviewDialog } from './PreviewDialog';
+
+const card = 'rounded-card border border-line bg-surface p-4';
 
 const ConfigViewer = lazy(() => import('./ConfigViewer'));
 
@@ -27,7 +40,8 @@ export default function TemplateDetailPage() {
   const { data } = query;
 
   const back = (
-    <Link to="/admin/templates" className="text-primary underline">
+    <Link to="/admin/templates" className={iconLinkClass}>
+      <ArrowLeft aria-hidden="true" className="size-5" />
       {t('templates.detail.back')}
     </Link>
   );
@@ -96,21 +110,22 @@ export default function TemplateDetailPage() {
         <div className="flex flex-wrap gap-2">
           <Link
             to={`/admin/templates/new?from=${encodeURIComponent(data.reference)}`}
-            className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 py-2 text-base font-medium text-ink hover:bg-surface-muted"
+            className={buttonClass('secondary')}
           >
+            <Upload aria-hidden="true" className="size-5 shrink-0" />
             {t('templates.detail.newVersion')}
           </Link>
-          <Button variant="secondary" onClick={() => setCopying(true)}>
+          <Button variant="secondary" icon={CopyPlus} onClick={() => setCopying(true)}>
             {t('templates.detail.copy')}
           </Button>
-          <Button variant="secondary" onClick={() => setPreviewing(true)}>
+          <Button icon={Eye} onClick={() => setPreviewing(true)}>
             {t('templates.detail.preview')}
           </Button>
         </div>
       </div>
-      <p className="rounded-control bg-surface-muted p-3 text-ink">{t('templates.immutable')}</p>
+      <Alert tone="info">{t('templates.immutable')}</Alert>
 
-      <section aria-labelledby="summary-title">
+      <section aria-labelledby="summary-title" className={card}>
         <h2 id="summary-title" className="mb-2 text-lg font-semibold">
           {t('templates.detail.summary')}
         </h2>
@@ -124,12 +139,13 @@ export default function TemplateDetailPage() {
         </dl>
       </section>
 
-      <section aria-labelledby="config-title">
+      <section aria-labelledby="config-title" className={card}>
         <h2 id="config-title" className="mb-2 text-lg font-semibold">
           {t('templates.detail.config')}
         </h2>
         <Button
           variant="secondary"
+          icon={showConfig ? ChevronUp : ChevronDown}
           aria-expanded={showConfig}
           aria-controls="config-body"
           onClick={() => setShowConfig((v) => !v)}
@@ -145,17 +161,18 @@ export default function TemplateDetailPage() {
         </div>
       </section>
 
-      <section aria-labelledby="files-title">
+      <section aria-labelledby="files-title" className={card}>
         <h2 id="files-title" className="mb-2 text-lg font-semibold">
           {t('templates.detail.files')}
         </h2>
         {data.files.length === 0 ? (
           <p className="text-ink-muted">{t('templates.detail.noFiles')}</p>
         ) : (
-          <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+          <ul className="divide-y divide-line rounded-control border border-line">
             {data.files.map((f) => (
-              <li key={f.path} className="flex justify-between gap-4 px-4 py-2">
-                <code className="break-all text-sm">{f.path}</code>
+              <li key={f.path} className="flex items-center gap-3 px-4 py-2">
+                <File aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+                <code className="min-w-0 flex-1 break-all text-sm">{f.path}</code>
                 <span className="whitespace-nowrap text-ink-muted">
                   {formatBytes(f.size, language)}
                 </span>

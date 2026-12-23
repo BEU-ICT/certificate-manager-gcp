@@ -175,6 +175,46 @@ describe('create dialog', () => {
     expect(await screen.findByText('Organization "Acme" created')).toBeInTheDocument();
     expect(bodies.map((b) => b.slug)).toEqual(['acme', 'acme-2']);
   });
+
+  it('clears the slug error when the name fills the slug in', async () => {
+    server.use(http.get(LIST, () => HttpResponse.json({ items: [], nextCursor: null })));
+    renderPage();
+    const dialog = await openCreate();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await within(dialog).findByText('Enter a slug')).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), 'QA Org');
+    const slug = within(dialog).getByLabelText(/^Slug/);
+    expect(slug).toHaveValue('qa-org');
+    await waitFor(() => expect(slug).toBeValid());
+    expect(within(dialog).queryByText('Enter a slug')).not.toBeInTheDocument();
+  });
+
+  it('clears SLUG_TAKEN when a new name changes the slug, but not when the slug is kept', async () => {
+    server.use(
+      http.get(LIST, () => HttpResponse.json({ items: [], nextCursor: null })),
+      http.post(LIST, () => error(409, 'CONFLICT', [{ path: 'slug', message: 'SLUG_TAKEN' }])),
+    );
+    renderPage();
+    const dialog = await openCreate();
+    const name = within(dialog).getByLabelText(/^Name/);
+    const slug = within(dialog).getByLabelText(/^Slug/);
+    await userEvent.type(name, 'Acme');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await within(dialog).findByText('This slug is already taken')).toBeInTheDocument();
+    await userEvent.type(name, ' Two');
+    expect(slug).toHaveValue('acme-two');
+    await waitFor(() => expect(slug).toBeValid());
+    expect(within(dialog).queryByText('This slug is already taken')).not.toBeInTheDocument();
+
+    // A slug typed by hand no longer follows the name, so its error stays.
+    await userEvent.clear(slug);
+    await userEvent.type(slug, 'acme');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
+    expect(await within(dialog).findByText('This slug is already taken')).toBeInTheDocument();
+    await userEvent.type(name, ' Three');
+    expect(slug).toHaveValue('acme');
+    expect(slug).toBeInvalid();
+  });
 });
 
 describe('rename and delete', () => {
@@ -232,6 +272,28 @@ describe('rename and delete', () => {
     expect(await screen.findByText('No organizations yet')).toBeInTheDocument();
   });
 
+  it('advises to delete the events when nothing else is in the way', async () => {
+    server.use(
+      listAcme(),
+      http.delete(`${LIST}/o1`, () =>
+        error(409, 'CONFLICT', [
+          {
+            path: 'references',
+            message: 'IN_USE',
+            counts: { events: 1, templates: 0, certificates: 0 },
+          },
+        ]),
+      ),
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Acme' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await within(dialog).findByText(/Delete its events first/)).toBeInTheDocument();
+    expect(within(dialog).getByText('1 event')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/0 (templates|certificates)/)).not.toBeInTheDocument();
+  });
+
   it('explains a 409 IN_USE with the counts and keeps the organization', async () => {
     server.use(
       listAcme(),
@@ -249,10 +311,15 @@ describe('rename and delete', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete Acme' }));
     const dialog = screen.getByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
-    expect(await within(dialog).findByText('2 events')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('link', { name: '2 events' })).toHaveAttribute(
+      'href',
+      '/admin/events?organizationId=o1',
+    );
     expect(within(dialog).getByText('1 template')).toBeInTheDocument();
     expect(within(dialog).getByText('30 certificates')).toBeInTheDocument();
-    expect(within(dialog).getByText(/Remove these items first/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/kept permanently, so this organization cannot be deleted/),
+    ).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     await expectNoA11yViolations(dialog);
     await userEvent.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!);

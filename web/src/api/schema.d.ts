@@ -492,6 +492,13 @@ export interface components {
     };
     AdminMe: {
       email: string;
+      /** @description Limits of e-mail delivery, so the UI can tell how long a large import takes. */
+      emailSending: {
+        /** @description E-mails that all configured providers together may send per UTC day. */
+        dailyCap: number;
+        /** @description Days an e-mail is tried when the daily cap is reached, the first included. */
+        maxDays: number;
+      };
       /** @description Feature flags relevant to the admin UI. */
       features: {
         bulkIssuance: boolean;

@@ -20,10 +20,11 @@ my-template/
 
 Yükləmə zamanı yoxlanan qaydalar:
 
-- Yalnız bu yollar ola bilər: `config.json`, `background.svg`, `fonts/<ad>.ttf` və `assets/<ad>.png|jpg|jpeg`. Fayl adlarında hərf, rəqəm, `.`, `_`, `-` işlədin, ən çoxu 100 simvol; yalnız böyük/kiçik hərflə fərqlənən iki ad qəbul olunmur.
+- Yalnız bu yollar ola bilər: `config.json`, `background.svg`, `fonts/<ad>.ttf`, `assets/<ad>.png|jpg|jpeg` və şrift lisenziyası mətnləri (aşağıda). Fayl adlarında hərf, rəqəm, `.`, `_`, `-` işlədin, ən çoxu 100 simvol; yalnız böyük/kiçik hərflə fərqlənən iki ad qəbul olunmur.
 - `fonts/` və `assets/` xaricində alt qovluq, link və başqa fayl tipləri olmaz.
 - Limitlər [11-ci bölmədə](#11-limitlər) verilib.
-- `fonts/LICENSE.txt` kimi lisenziya faylı yaxşıdır. Yoxlayıcı onu `UNREFERENCED_FILE` xəbərdarlığı kimi göstərir; bu normaldır.
+- Şriftin lisenziya faylı yaxşıdır və şablonla birlikdə saxlanılır: `fonts/LICENSE.txt` və ya `fonts/OFL.txt`, həmçinin `fonts/LICENSE-NotoSans.txt` kimi əlavə ilə. Yoxlayıcı onu `UNREFERENCED_FILE` xəbərdarlığı kimi göstərir; bu normaldır.
+- `golden.png` (nümunə paketlərin müqayisə şəkli) paketin hissəsi deyil: yükləmə forması onu göndərmir.
 
 Yüklənmiş paket **dəyişməzdir**. Dizaynı dəyişmək üçün yeni versiya yükləyirsiniz (9-cu bölmə).
 
@@ -228,7 +229,7 @@ Xətalar yükləməni rədd edir, xəbərdarlıqlar etmir. Tapıntıdakı `path`
 | `FILENAME_INVALID`                                                                                                        | xəta                      | Fayl adında icazəsiz simvol var (yalnız hərf, rəqəm, `.`, `_`, `-`, `/`), 100 simvoldan uzundur və ya yol problemi var. Adı dəyişin.                                                                             |
 | `FILENAME_CONTROL_CHARACTERS`                                                                                             | xəta                      | Fayl adında idarəedici simvollar var. Adı dəyişin.                                                                                                                                                               |
 | `FILENAME_DUPLICATE_CASE`                                                                                                 | xəta                      | İki fayl yalnız böyük/kiçik hərflə fərqlənir. Birinin adını dəyişin.                                                                                                                                             |
-| `FILENAME_UNSUPPORTED`                                                                                                    | xəta                      | Yol `background.svg`, `fonts/<ad>.ttf` və ya `assets/<ad>.png                                                                                                                                                    | jpg | jpeg` deyil. Faylı köçürün və ya adını dəyişin. |
+| `FILENAME_UNSUPPORTED`                                                                                                    | xəta                      | Yol `background.svg`, `fonts/<ad>.ttf`, şrift lisenziyası və ya `assets/<ad>.png                                                                                                                                 | jpg | jpeg` deyil. Faylı köçürün və ya adını dəyişin. |
 | `FILE_NOT_FOUND`                                                                                                          | xəta                      | `config.json` paketdə olmayan fayla istinad edir. Yazılışı və qovluğu (`fonts/`, `assets/`) yoxlayın.                                                                                                            |
 | `UNREFERENCED_FILE`                                                                                                       | xəbərdarlıq               | Fayl `config.json`-da işlənmir (lisenziya faylı normaldır). Lazım deyilsə silin.                                                                                                                                 |
 | `SVG_NOT_XML`                                                                                                             | xəta                      | `background.svg` düzgün XML deyil. Plain SVG kimi yenidən ixrac edin.                                                                                                                                            |

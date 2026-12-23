@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isGenerationEndpoint, isSafePdfUrl } from './api';
 
@@ -31,6 +32,7 @@ export function DownloadButton({ pdfUrl }: { pdfUrl: string }) {
         onClick={onClick}
         className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-transparent bg-primary px-5 py-2 text-base font-medium text-white hover:bg-primary-hover sm:w-auto"
       >
+        <Download aria-hidden="true" className="size-5 shrink-0" />
         {t('certificate.download')}
         <span className="sr-only"> {t('certificate.opensInNewTab')}</span>
       </a>

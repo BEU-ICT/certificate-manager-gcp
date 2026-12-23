@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components';
+import { AdminSessionContext } from '../session-context';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderWithProviders } from '@/test/render';
 import { server, setupMswServer } from '@/test/server';
@@ -103,6 +104,32 @@ describe('CertificateDetailPage', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('names the signed-in administrator as the creator, any other one by id', async () => {
+    server.use(http.get(URL_, () => HttpResponse.json(CERT)));
+    const session = (uid: string) => ({
+      uid,
+      email: 'me@example.org',
+      features: { bulkIssuance: true, publicPdfGeneration: true },
+      emailSending: { dailyCap: 300, maxDays: 4 },
+      signOut: () => Promise.resolve(),
+    });
+    const page = (uid: string) => (
+      <ToastProvider>
+        <AdminSessionContext value={session(uid)}>
+          <Routes>
+            <Route path="/admin/certificates/:id" element={<CertificateDetailPage />} />
+          </Routes>
+        </AdminSessionContext>
+      </ToastProvider>
+    );
+    const route = `/admin/certificates/${ID}`;
+    const { unmount } = renderWithProviders(page('admin-1'), { route });
+    expect(await screen.findByText('You (me@example.org)')).toBeInTheDocument();
+    unmount();
+    renderWithProviders(page('admin-2'), { route });
+    expect(await screen.findByText('admin-1')).toBeInTheDocument();
+  });
+
   it('copies the public link', async () => {
     server.use(http.get(URL_, () => HttpResponse.json(CERT)));
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -129,7 +156,8 @@ describe('CertificateDetailPage', () => {
     expect(
       await screen.findByText('Issued by mistake', undefined, { timeout: 5000 }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Revoked')).toBeInTheDocument();
+    // Next to the name and in the Status section.
+    expect(screen.getAllByText('Revoked')).toHaveLength(2);
     expect(screen.getByText('Revoked on').nextElementSibling).toHaveTextContent('Nov 4, 2026');
     expect(screen.queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Resend email' })).not.toBeInTheDocument();

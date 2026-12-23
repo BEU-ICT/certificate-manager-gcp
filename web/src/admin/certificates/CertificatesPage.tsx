@@ -1,18 +1,19 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Award, FileUp, FilterX, Plus, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { isApiError } from '@/api';
 import {
-  Badge,
   Button,
+  buttonClass,
   DatePicker,
   EmptyState,
   ErrorState,
+  FilterPanel,
   Pagination,
   Select,
   Skeleton,
   Table,
-  type BadgeTone,
   type Column,
 } from '@/components';
 import { errorMessage } from '@/i18n/errors';
@@ -20,6 +21,7 @@ import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
 import { formatDate, formatNumber } from '@/lib/format';
 import { OrganizationSelect } from '../events/OrganizationSelect';
+import { CertificateStatusBadge } from './CertificateStatusBadge';
 import { EmailStatusBadge } from './EmailStatusBadge';
 import { CopyButton } from '../templates/CopyButton';
 import { EventSelect } from '../templates/EventSelect';
@@ -43,14 +45,6 @@ const FILTER_KEYS = [
   'issuedTo',
   'emailStatus',
 ];
-
-const STATUS_TONE: Record<CertificateSummary['status'], BadgeTone> = {
-  active: 'success',
-  revoked: 'danger',
-};
-
-const linkClass =
-  'inline-flex min-h-11 items-center justify-center rounded-control border px-4 py-2 text-base font-medium';
 
 /** `/admin/certificates`: issued certificates, filtered by organization, event, type, status and date (kept in the URL). */
 export default function CertificatesPage() {
@@ -127,39 +121,47 @@ export default function CertificatesPage() {
   const detailPath = (row: CertificateSummary) =>
     `/admin/certificates/${encodeURIComponent(row.id)}`;
 
+  const stacked = (main: ReactNode, detail: string) => (
+    <span className="flex min-w-0 flex-col">
+      <span>{main}</span> <span className="text-xs font-normal text-ink-muted">{detail}</span>
+    </span>
+  );
   const columns: Column<CertificateSummary>[] = [
     {
       key: 'owner',
       header: t('certificates.columns.owner'),
-      cell: (row) => (
-        <Link to={detailPath(row)} className="text-primary underline">
-          {row.ownerName}
-        </Link>
-      ),
+      cell: (row) =>
+        stacked(
+          <Link
+            to={detailPath(row)}
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {row.ownerName}
+          </Link>,
+          row.subject,
+        ),
     },
-    { key: 'event', header: t('certificates.columns.event'), cell: (row) => row.eventName },
     {
-      key: 'organization',
-      header: t('certificates.columns.organization'),
-      cell: (row) => row.organizationName,
+      key: 'event',
+      header: t('certificates.columns.event'),
+      cell: (row) => stacked(row.eventName, row.organizationName),
     },
     {
       key: 'type',
       header: t('certificates.columns.type'),
       cell: (row) => certificateTypeLabel(t, row.type),
     },
-    { key: 'subject', header: t('certificates.columns.subject'), cell: (row) => row.subject },
     {
       key: 'issuedAt',
       header: t('certificates.columns.issuedAt'),
-      cell: (row) => formatDate(row.issuedAt, language),
+      cell: (row) => (
+        <span className="whitespace-nowrap">{formatDate(row.issuedAt, language)}</span>
+      ),
     },
     {
       key: 'status',
       header: t('certificates.columns.status'),
-      cell: (row) => (
-        <Badge tone={STATUS_TONE[row.status]}>{t(`certificates.status.${row.status}`)}</Badge>
-      ),
+      cell: (row) => <CertificateStatusBadge status={row.status} />,
     },
     {
       key: 'emailStatus',
@@ -175,19 +177,14 @@ export default function CertificatesPage() {
     },
   ];
 
-  // TODO: the issue and import screens are separate tasks; these routes may not exist yet.
   const quickLinks = (
     <div className="flex flex-wrap gap-2">
-      <Link
-        to="/admin/certificates/new"
-        className={`${linkClass} border-transparent bg-primary text-white hover:bg-primary-hover`}
-      >
+      <Link to="/admin/certificates/new" className={buttonClass()}>
+        <Plus aria-hidden="true" className="size-5 shrink-0" />
         {t('certificates.issue')}
       </Link>
-      <Link
-        to="/admin/certificates/import"
-        className={`${linkClass} border-line bg-surface text-ink hover:bg-surface-muted`}
-      >
+      <Link to="/admin/certificates/import" className={buttonClass('secondary')}>
+        <FileUp aria-hidden="true" className="size-5 shrink-0" />
         {t('certificates.import')}
       </Link>
     </div>
@@ -216,6 +213,7 @@ export default function CertificatesPage() {
   } else if (data.items.length === 0 && cursors.length === 1) {
     body = (
       <EmptyState
+        icon={filtered ? SearchX : Award}
         title={filtered ? t('certificates.empty.filteredTitle') : t('certificates.empty.title')}
         description={
           filtered
@@ -224,7 +222,7 @@ export default function CertificatesPage() {
         }
         action={
           filtered ? (
-            <Button variant="secondary" onClick={clearFilters}>
+            <Button variant="secondary" icon={FilterX} onClick={clearFilters}>
               {t('certificates.clearFilters')}
             </Button>
           ) : (
@@ -284,7 +282,10 @@ export default function CertificatesPage() {
         </h1>
         {quickLinks}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <FilterPanel
+        activeCount={FILTER_KEYS.filter((key) => params.has(key)).length}
+        className="md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
         <OrganizationSelect
           label={t('certificates.fields.organization')}
           placeholder={t('certificates.filter.allOrganizations')}
@@ -340,13 +341,13 @@ export default function CertificatesPage() {
           error={rangeInvalid ? t('certificates.rangeInvalid') : undefined}
           onChange={(event) => setFilters({ issuedTo: event.target.value })}
         />
-      </div>
+      </FilterPanel>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p aria-live="polite" className="text-ink-muted">
           {total}
         </p>
         {filtered ? (
-          <Button variant="secondary" onClick={clearFilters}>
+          <Button variant="secondary" icon={FilterX} onClick={clearFilters}>
             {t('certificates.clearFilters')}
           </Button>
         ) : null}

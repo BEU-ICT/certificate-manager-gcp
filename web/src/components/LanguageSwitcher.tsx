@@ -1,4 +1,6 @@
+import { Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { cx } from '@/components/cx';
 import { setLanguage } from '@/i18n';
 import { SUPPORTED_LANGUAGES, isLanguage } from '@/i18n/language';
 
@@ -9,15 +11,19 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const { t, i18n } = useTranslation('common');
   const value = i18n.resolvedLanguage ?? 'az';
   return (
-    <label className={className}>
-      <span className="mr-2 text-sm text-slate-700">{t('language.label')}</span>
+    <label className={cx('relative inline-flex items-center gap-2', className)}>
+      <Globe
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 size-5 text-ink-muted"
+      />
+      <span className="sr-only">{t('language.label')}</span>
       <select
         value={value}
         onChange={(event) => {
           const next = event.target.value;
           if (isLanguage(next)) void setLanguage(next);
         }}
-        className="rounded border border-slate-400 bg-white px-2 py-1 text-sm"
+        className="min-h-11 rounded-control border border-line bg-surface py-2 pl-10 pr-2 text-sm text-ink"
       >
         {SUPPORTED_LANGUAGES.map((lang) => (
           <option key={lang} value={lang} lang={lang}>

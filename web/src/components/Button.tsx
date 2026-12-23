@@ -1,24 +1,19 @@
 import type { ButtonHTMLAttributes } from 'react';
-import { cx } from './cx';
+import type { LucideIcon } from 'lucide-react';
+import { buttonClass, type ButtonVariant } from './button-class';
 import { Spinner } from './Spinner';
-
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
-
-const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-hover border border-transparent',
-  secondary: 'bg-surface text-ink border border-line hover:bg-surface-muted',
-  danger: 'bg-danger text-white hover:bg-danger-hover border border-transparent',
-  ghost: 'bg-transparent text-primary border border-transparent hover:bg-primary-soft',
-};
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  /** Decorative icon before the label; the spinner takes its place while loading. */
+  icon?: LucideIcon;
   /** Shows a spinner and blocks interaction while keeping the button focusable-state consistent. */
   loading?: boolean;
 }
 
 export function Button({
   variant = 'primary',
+  icon: Icon,
   loading = false,
   type = 'button',
   className,
@@ -31,15 +26,14 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 py-2 text-base ' +
-          'font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-        variants[variant],
-        className,
-      )}
+      className={buttonClass(variant, className)}
       {...rest}
     >
-      {loading ? <Spinner /> : null}
+      {loading ? (
+        <Spinner />
+      ) : Icon ? (
+        <Icon aria-hidden="true" className="size-5 shrink-0" />
+      ) : null}
       {children}
     </button>
   );

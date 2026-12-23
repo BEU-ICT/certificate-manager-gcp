@@ -2,10 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isApiError } from '@/api';
-import { Button, Dialog, TextField, useToast } from '@/components';
+import { Alert, Button, Dialog, TextField, useToast } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { CERTIFICATES_KEY, refreshCertificate, useResendEmail } from './api';
 import { MaskedEmail } from './MaskedEmail';
@@ -164,6 +165,7 @@ export function ResendEmail({ id, email, showButton }: Props) {
       {showButton ? (
         <Button
           variant="secondary"
+          icon={Send}
           onClick={() => setOpen(true)}
           loading={polling}
           aria-haspopup="dialog"
@@ -183,7 +185,7 @@ export function ResendEmail({ id, email, showButton }: Props) {
             <Button variant="secondary" onClick={close} disabled={resend.isPending}>
               {t('certificates.detail.resendDialog.cancel')}
             </Button>
-            <Button type="submit" form={formId} loading={resend.isPending}>
+            <Button type="submit" icon={Send} form={formId} loading={resend.isPending}>
               {t('certificates.detail.resendDialog.submit')}
             </Button>
           </>
@@ -196,9 +198,9 @@ export function ResendEmail({ id, email, showButton }: Props) {
           className="flex flex-col gap-4"
         >
           {failure ? (
-            <p role="alert" className="rounded-control bg-danger-soft p-3 font-medium text-danger">
+            <Alert tone="danger" role="alert">
               {failure}
-            </p>
+            </Alert>
           ) : null}
           <p>{t('certificates.detail.resendDialog.intro')}</p>
           <p>
