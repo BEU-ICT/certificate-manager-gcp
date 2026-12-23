@@ -145,7 +145,7 @@ Integration tests run against the Firebase Emulator Suite (Firestore and Auth). 
 npm run test:integration   # from api/ or: npm run test:integration -w api (repo root)
 ```
 
-Requirements: Node (see `.nvmrc`) and a JDK 21+ (`java -version`). `firebase-tools` is a devDependency; the emulator jars are downloaded on first use into `~/.cache/firebase/emulators` (CI caches that directory).
+Requirements: Node (see `.nvmrc`) and a JDK 25+ (`java -version`). `firebase-tools` is a devDependency; the emulator jars are downloaded on first use into `~/.cache/firebase/emulators` (CI caches that directory).
 
 - `firebase.json` (repo root) fixes the ports: Firestore `127.0.0.1:8081`, Auth `127.0.0.1:9099`; the Emulator UI is disabled. The project is `demo-certificate-manager` (the `demo-` prefix makes the CLI refuse any non-emulated service).
 - `firebase emulators:exec` starts the emulators once, runs Vitest inside them (it exports `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`, `GCLOUD_PROJECT`) and stops them afterwards, so the startup cost is paid once per run, not per file.

@@ -6,7 +6,7 @@ Background: [development.md](development.md) (dev setup, seed, reading e-mail), 
 
 ## 1. Setup
 
-Prerequisites: Node per `.nvmrc`, Java 21+ (emulators), a modern browser (Chromium or Firefox, with dev tools for the mobile-width test), `curl`, `python3` (to read mails), and a phone or a QR reader for step 11.
+Prerequisites: Node per `.nvmrc`, Java 25+ (emulators), a modern browser (Chromium or Firefox, with dev tools for the mobile-width test), `curl`, `python3` (to read mails), and a phone or a QR reader for step 11.
 
 ```bash
 npm ci

@@ -4,7 +4,7 @@ Developers work against the Firebase emulators and in-memory adapters; **product
 
 ## Prerequisites
 
-Node.js per `.nvmrc`, npm, Java 21 (Firestore and Auth emulators), Docker (container build and the optional storage emulator), `firebase-tools` (installed as a dev dependency; use `npx firebase`).
+Node.js per `.nvmrc`, npm, Java 25 (Firestore and Auth emulators), Docker (container build and the optional storage emulator), `firebase-tools` (installed as a dev dependency; use `npx firebase`).
 
 ## First run
 
@@ -73,4 +73,4 @@ To see the data in the SPA, run the API against the Firestore emulator (`DB_ADAP
 
 `npm run dev:local` starts the emulators, waits for them, seeds, then runs the API (`DB_ADAPTER=firestore`, `STORAGE_ADAPTER=fs`, `EMAIL_PROVIDER=file`, `QUEUE_ADAPTER=in-process`) and the SPA against the Auth emulator. The API does **not** read `api/.env` by itself (settings come from the process environment), which is why the variables are set inline. `npm run local:reset` clears the emulators, `api/.local-data/storage` and `api/.local-data/mail` and re-seeds; `npm run local:fixtures` writes broken template packages and CSV files to `api/.local-data/fixtures`. The full checklist is [local-test.md](local-test.md).
 
-`npm run test:e2e:auth` starts the emulators, seeds and runs the Playwright suite including the sign-in tests (needs Java 21).
+`npm run test:e2e:auth` starts the emulators, seeds and runs the Playwright suite including the sign-in tests (needs Java 25).

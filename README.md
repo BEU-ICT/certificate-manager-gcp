@@ -16,7 +16,7 @@ Planning (epics, stories, tasks) lives in the private tracker [BEU-ICT/certifica
 
 ## Quick start
 
-Prerequisites: Node.js from `.nvmrc` (`nvm use`) and a JDK 21+ for the Firebase emulators.
+Prerequisites: Node.js from `.nvmrc` (`nvm use`) and a JDK 25+ for the Firebase emulators.
 
 ```bash
 npm ci
