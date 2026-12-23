@@ -57,11 +57,14 @@
     },
     "empty": {
       "title": "No data"
+    },
+    "filters": {
+      "title": "Filters",
+      "active": "Filters ({{n}} active)"
     }
   },
   "layout": {
     "skipToContent": "Skip to content",
-    "logo": "Logo",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "footer": {
@@ -70,8 +73,7 @@
     "admin": {
       "navLabel": "Main navigation",
       "signOut": "Sign out",
-      "signedInAs": "Signed in as {{email}}",
-      "comingSoon": "This section is coming soon."
+      "signedInAs": "Signed in as {{email}}"
     },
     "nav": {
       "dashboard": "Dashboard",

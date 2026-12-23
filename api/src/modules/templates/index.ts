@@ -68,6 +68,6 @@ export {
   type Issue,
   type ValidationReport,
 } from './package-issues.js';
-export { NO_CERTIFICATES, type TemplateCertificateCounter } from './certificate-counter.js';
+export type { TemplateCertificateCounter } from './certificate-counter.js';
 export type { TemplateDetail, TemplateListItem } from './service.js';
 export { checkTemplateUpload, type CheckedTemplateUpload } from './upload.js';

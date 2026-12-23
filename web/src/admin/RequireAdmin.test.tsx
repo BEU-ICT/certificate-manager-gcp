@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -226,9 +226,9 @@ describe('AdminApp', () => {
 
   it('shows the administrator email and signs out through the layout', async () => {
     fakeAuth.reset(SIGNED_IN);
-    const router = renderAdminApp('/admin/import');
+    const router = renderAdminApp('/admin/unknown'); // a page without requests of its own
     expect(await screen.findByText('Signed in as admin@example.org')).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveTextContent('This section is coming soon.');
+    expect(screen.getByRole('main')).toHaveTextContent('Page not found');
     expect(cachedData()).toHaveLength(1);
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
@@ -240,6 +240,19 @@ describe('AdminApp', () => {
     expect(cachedData()).toHaveLength(0);
     expect(screen.queryByText('Signed in as admin@example.org')).not.toBeInTheDocument();
   });
+
+  it('opens the import wizard from the navigation and from its former address', async () => {
+    fakeAuth.reset(SIGNED_IN);
+    const router = renderAdminApp('/admin/import');
+    const wizard = { name: 'Import certificates from a file' };
+    expect(await screen.findByRole('heading', wizard)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/admin/certificates/import');
+
+    await act(() => router.navigate('/admin/unknown'));
+    expect(screen.queryByRole('heading', wizard)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Import' }));
+    expect(await screen.findByRole('heading', wizard)).toBeInTheDocument();
+  }, 20_000);
 
   it('loads the admin screens only after the administrator is confirmed', async () => {
     fakeAuth.reset(SIGNED_IN);

@@ -209,6 +209,26 @@
         "additionalProperties": false,
         "properties": {
           "email": { "type": "string" },
+          "emailSending": {
+            "additionalProperties": false,
+            "description": "Limits of e-mail delivery, so the UI can tell how long a large import takes.",
+            "properties": {
+              "dailyCap": {
+                "description": "E-mails that all configured providers together may send per UTC day.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "maxDays": {
+                "description": "Days an e-mail is tried when the daily cap is reached, the first included.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": ["dailyCap", "maxDays"],
+            "type": "object"
+          },
           "features": {
             "additionalProperties": false,
             "description": "Feature flags relevant to the admin UI.",
@@ -222,7 +242,7 @@
           "role": { "const": "admin", "type": "string" },
           "uid": { "type": "string" }
         },
-        "required": ["uid", "email", "role", "features"],
+        "required": ["uid", "email", "role", "features", "emailSending"],
         "type": "object"
       },
       "AdminStats": {

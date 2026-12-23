@@ -8,7 +8,7 @@ Three complete, validated template packages (see `api/test/unit/reference-templa
 | `portrait/`  | A4 portrait  | The same design in portrait: wrapped (2-line) names, `uppercase`, `lowercase`, `date-dmy`, `locale: en`                                                                   |
 | `minimal/`   | A4 landscape | The smallest valid package: no images, one font, only `ownerName` and `qr`                                                                                                |
 
-Each package contains `config.json`, `background.svg`, `fonts/` (with `LICENSE.txt`), optionally `assets/logo.png`, and `golden.png`, the expected raster (1 px per point) of the sample certificate. `golden.png` is a test artefact and is **not** part of a package: do not upload it.
+Each package contains `config.json`, `background.svg`, `fonts/` (with `LICENSE.txt`), optionally `assets/logo.png`, and `golden.png`, the expected raster (1 px per point) of the sample certificate. `golden.png` is a test artefact and is **not** part of a package: the upload form leaves it out and says so, and the API refuses it.
 
 Not every formatter can appear in one package (a field has a single `format`); the test checks all eight (`text`, `uppercase`, `lowercase`, `titlecase`, `date-dmy`, `date-iso`, `date-long`, `list-comma`) against the validator.
 

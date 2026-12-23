@@ -226,6 +226,20 @@ describe('compose', () => {
     expect(ports.emailFallback).toBeUndefined();
   });
 
+  it('adds the daily cap of the fallback only while the fallback is active', async () => {
+    const env = {
+      ...PROD_ENV,
+      EMAIL_DAILY_CAP: '300',
+      EMAIL_FALLBACK_PROVIDER: 'brevo',
+      EMAIL_FALLBACK_DAILY_CAP: '200',
+      EMAIL_API_KEY: 'k',
+    };
+    const cap = async (extra: Record<string, string>) =>
+      (await compose(loadConfig({ ...env, ...extra }), stubRegistries())).emailDailyCap;
+    expect(await cap({ FEATURE_EMAIL_FALLBACK: 'true' })).toBe(500);
+    expect(await cap({ FEATURE_EMAIL_FALLBACK: 'false' })).toBe(300);
+  });
+
   it('ignores EMAIL_FALLBACK_PROVIDER when FEATURE_EMAIL_FALLBACK is off', async () => {
     const { ports } = await compose(
       loadConfig({

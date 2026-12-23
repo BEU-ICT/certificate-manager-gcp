@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { isApiError } from '@/api';
-import { Button, Dialog, useToast } from '@/components';
+import { Alert, Button, Dialog, iconLinkClass, useToast } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { inUseCounts, useDeleteEvent, type CertificateEvent, type InUseCounts } from './api';
 
@@ -47,7 +49,12 @@ export function DeleteEventDialog({
             <Button variant="secondary" onClick={onClose} data-autofocus>
               {t('events.cancel')}
             </Button>
-            <Button variant="danger" loading={remove.isPending} onClick={() => void confirm()}>
+            <Button
+              variant="danger"
+              icon={Trash2}
+              loading={remove.isPending}
+              onClick={() => void confirm()}
+            >
               {t('events.delete.confirm')}
             </Button>
           </>
@@ -55,18 +62,36 @@ export function DeleteEventDialog({
       }
     >
       {failure ? (
-        <p role="alert" className="mb-3 rounded-control bg-danger-soft p-3 font-medium text-danger">
+        <Alert tone="danger" role="alert" className="mb-3">
           {failure}
-        </p>
+        </Alert>
       ) : null}
       {blocked ? (
         <div role="alert">
           <p>{t('events.delete.blocked', { name: event.name })}</p>
-          <ul className="mt-2 list-disc ps-6">
-            <li>{t('events.delete.templates', { count: blocked.templates })}</li>
-            <li>{t('events.delete.certificates', { count: blocked.certificates })}</li>
+          <ul className="mt-1 list-disc ps-6">
+            {blocked.templates > 0 ? (
+              <li>
+                <Link
+                  to={`/admin/templates?organizationId=${encodeURIComponent(event.organizationId)}&eventId=${encodeURIComponent(event.id)}`}
+                  className={iconLinkClass}
+                >
+                  {t('events.delete.templates', { count: blocked.templates })}
+                </Link>
+              </li>
+            ) : null}
+            {blocked.certificates > 0 ? (
+              <li>
+                <Link
+                  to={`/admin/certificates?organizationId=${encodeURIComponent(event.organizationId)}&eventId=${encodeURIComponent(event.id)}`}
+                  className={iconLinkClass}
+                >
+                  {t('events.delete.certificates', { count: blocked.certificates })}
+                </Link>
+              </li>
+            ) : null}
           </ul>
-          <p className="mt-3 text-ink-muted">{t('events.delete.hint')}</p>
+          <p className="mt-3 text-ink-muted">{t('events.delete.permanent')}</p>
         </div>
       ) : (
         <p>{t('events.delete.message', { name: event.name })}</p>

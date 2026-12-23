@@ -27,7 +27,7 @@ import {
 } from './modules/pdf/index.js';
 import { DefaultStatsService } from './modules/stats/index.js';
 import { ReferenceCheckRegistry } from './shared/references.js';
-import type { EventId, OrganizationId } from './shared/ids.js';
+import type { EventId, OrganizationId, TemplateRef } from './shared/ids.js';
 import type { Ports, Services } from './wiring.js';
 
 export interface ServiceOptions {
@@ -51,12 +51,14 @@ export interface ServiceOptions {
  * never inside the modules themselves. Templates and certificates register their checkers on
  * `eventReferences` (and `organizationReferences`) when their services exist.
  *
- * E7: pass the real certificate counter (certificates by `templateId`) as the second argument;
- * until then templates report `certificateCount` 0.
+ * Templates count their certificates through the certificate repository; `templateCertificateCounter`
+ * only replaces that in tests.
  */
 export function buildServices(
   ports: Ports,
-  templateCertificateCounter?: TemplateCertificateCounter,
+  templateCertificateCounter: TemplateCertificateCounter = {
+    countByTemplate: (reference) => ports.certificates.countByTemplate(reference as TemplateRef),
+  },
   options: ServiceOptions = {},
 ): Services {
   const organizationReferences = new ReferenceCheckRegistry();

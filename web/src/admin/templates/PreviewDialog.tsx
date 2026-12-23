@@ -1,10 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Download, Eye, Maximize2, Minimize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isApiError, type ApiError } from '@/api';
-import { Button, DatePicker, Dialog, Spinner, TextArea, TextField } from '@/components';
+import {
+  Alert,
+  Button,
+  buttonClass,
+  DatePicker,
+  Dialog,
+  Spinner,
+  TextArea,
+  TextField,
+} from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { usePreviewTemplate, type PreviewTemplateBody } from './api';
 
@@ -60,11 +70,10 @@ function PreviewFailure({
   retryIn: number;
 }) {
   const { t } = useTranslation(['admin', 'common']);
-  const box = 'rounded-control bg-danger-soft p-3 text-ink';
   if (error.status === 422) {
     const details = error.details ?? [];
     return (
-      <div role="alert" className={box}>
+      <Alert tone="danger" role="alert" className="text-ink">
         <p className="font-medium text-danger">
           {t(
             error.code === 'QR_TOO_SMALL'
@@ -88,7 +97,7 @@ function PreviewFailure({
           })}
         </ul>
         <p className="mt-2">{t('admin:templates.preview.errors.advice')}</p>
-      </div>
+      </Alert>
     );
   }
   const retryable = error.status === 429 || error.status >= 500 || error.status === 0;
@@ -99,7 +108,7 @@ function PreviewFailure({
         ? t('admin:templates.preview.errors.unavailable')
         : errorMessage(t, error.code);
   return (
-    <div role="alert" className={box}>
+    <Alert tone="danger" role="alert" className="text-ink">
       <p className="font-medium text-danger">{message}</p>
       {error.requestId ? (
         <p className="mt-1 break-all text-sm text-ink-muted">
@@ -113,7 +122,7 @@ function PreviewFailure({
             : t('admin:templates.preview.retry')}
         </Button>
       ) : null}
-    </div>
+    </Alert>
   );
 }
 
@@ -200,7 +209,7 @@ export function PreviewDialog({ reference, onClose }: { reference: string; onClo
           <Button variant="secondary" onClick={onClose}>
             {t('admin:templates.preview.close')}
           </Button>
-          <Button type="submit" form={formId} loading={pending} data-autofocus>
+          <Button type="submit" icon={Eye} form={formId} loading={pending} data-autofocus>
             {t('admin:templates.preview.render')}
           </Button>
         </>
@@ -276,12 +285,14 @@ export function PreviewDialog({ reference, onClose }: { reference: string; onClo
               <a
                 href={url}
                 download={`preview-${reference}.pdf`}
-                className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 py-2 text-base font-medium text-ink hover:bg-surface-muted"
+                className={buttonClass('secondary')}
               >
+                <Download aria-hidden="true" className="size-5 shrink-0" />
                 {t('admin:templates.preview.download')}
               </a>
               <Button
                 variant="secondary"
+                icon={fullscreen ? Minimize2 : Maximize2}
                 aria-pressed={fullscreen}
                 onClick={() => setFullscreen((v) => !v)}
               >

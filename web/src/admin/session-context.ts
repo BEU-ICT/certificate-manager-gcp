@@ -3,8 +3,10 @@ import type { AdminMe } from '@/api';
 
 /** The verified administrator, available below `RequireAdmin` only. */
 export interface AdminSession {
+  uid: string;
   email: string;
   features: AdminMe['features'];
+  emailSending: AdminMe['emailSending'];
   /** Ends the session, drops every cached API response and returns to `/login`. */
   signOut: () => Promise<void>;
 }

@@ -59,7 +59,10 @@ describe('DashboardPage', () => {
       'href',
       '/admin/certificates/new',
     );
-    expect(screen.getByRole('link', { name: 'Import' })).toHaveAttribute('href', '/admin/import');
+    expect(screen.getByRole('link', { name: 'Import' })).toHaveAttribute(
+      'href',
+      '/admin/certificates/import',
+    );
     expect(screen.getByRole('link', { name: 'Upload template' })).toHaveAttribute(
       'href',
       '/admin/templates/new',

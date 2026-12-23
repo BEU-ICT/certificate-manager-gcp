@@ -84,12 +84,12 @@ Each step: do it, compare with **Expect**, record Pass/Fail in the [results tabl
 11. **List and filter.** Open Events. _Expect:_ "Demo Event 2026" under "Demo Organization"; the organization filter and pagination work.
 12. **Create.** Create "QA Event" for "QA Organization". _Expect:_ appears in the list; an empty name is rejected in the form.
 13. **Edit.** Change the name. _Expect:_ saved and shown.
-14. **Delete guard.** Delete the demo event (which has certificates). _Expect:_ refused (still referenced); deleting an event without certificates succeeds.
+14. **Delete guard.** Delete the demo event (which has certificates). _Expect:_ refused: the dialog lists what is in the way, links to it and says that templates and certificates are kept permanently; deleting an event without certificates succeeds.
 
 ### D. Templates
 
 15. **List and detail.** Open Templates > the seeded template. _Expect:_ reference `…-attendance-v0`, a read-only view of `config.json`, the file list, a copy-reference button.
-16. **Upload (valid).** Upload > pick the folder `docs/templates/portrait` for "QA Event" / type `attendance`. _Expect:_ success; a new template `qa-organization-qa-event-attendance-v0` (version number increases per upload of the same event and type); warnings such as `UNREFERENCED_FILE fonts/LICENSE.txt` are shown but do not block.
+16. **Upload (valid).** Upload > pick the folder `docs/templates/portrait` for "QA Event" / type `attendance`. _Expect:_ success; a new template `qa-organization-qa-event-attendance-v0` (version number increases per upload of the same event and type); the form says that `golden.png` is left out; warnings such as `UNREFERENCED_FILE fonts/LICENSE.txt` are shown but do not block.
 17. **Upload errors.** Upload each folder from `api/.local-data/fixtures/templates/`:
 
     | Folder        | Expect                                                        |
@@ -123,7 +123,7 @@ Each step: do it, compare with **Expect**, record Pass/Fail in the [results tabl
 30. **Invalid rows.** Upload `fixtures/csv/invalid-rows.csv`. _Expect:_ the preview marks the bad rows (missing name, invalid e-mail, invalid date, subject too long) with the reason per cell, the valid row stays valid; "Download errors" gives `import-errors.csv`; you cannot start the import while errors remain (or only after removing them, per the wizard's wording). **Nothing is issued** for an invalid file (all-or-nothing).
 31. **Wrong file.** Upload `fixtures/csv/wrong-headers.csv`, then a `.txt` or an image renamed `.csv`, and a file over 5 MB. _Expect:_ a blocking error (unknown columns / unsupported type / file too large), no preview.
 32. **Common subject.** Import `valid.csv` after deleting the Subject cells and enter a common subject in the wizard. _Expect:_ rows use the common subject; without one, rows are flagged "subject required".
-33. **Chunking.** Import `fixtures/csv/bulk-1200.csv`. _Expect:_ a progress display of 3 chunks (500 + 500 + 200); all 1,200 certificates are issued (Certificates list total grows by 1,200; check with the Event filter); the page stays responsive. Re-running the **same file** immediately must not double-issue the chunks that were already accepted (idempotency keys per chunk). Takes up to a few minutes; the mail directory fills with about 1,200 files.
+33. **Chunking.** Import `fixtures/csv/bulk-1200.csv`. _Expect:_ a progress display of 3 chunks (500 + 500 + 200); all 1,200 certificates are issued (Certificates list total grows by 1,200; check with the Event filter); the page stays responsive. Re-running the **same file** immediately must not double-issue the chunks that were already accepted (idempotency keys per chunk): the result says "Created certificates: 0" and "Already created by an earlier import" with the number. The file has more e-mails than `EMAIL_DAILY_CAP`, so the preview and the result say how many days the sending takes. Takes up to a few minutes; the mail directory fills with about 1,200 files.
 34. **Rate limit during import.** While the 1,200 import runs, nothing special is expected: a `429` answer is waited out automatically ("waiting" phase), not shown as a failure.
 
 ### G. Certificate list and detail

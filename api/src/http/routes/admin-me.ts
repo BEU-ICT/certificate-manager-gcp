@@ -2,11 +2,16 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { FastifyInstance } from 'fastify';
 import { buildAdminFeatures, type FeatureFlags } from '../../flags.js';
 import { adminRoutes } from '../auth/admin-guard.js';
+import { MAX_RESCHEDULES } from '../../shared/email-task.js';
 import { AdminMeDto } from '../dto/admin/me.js';
 import { errorResponses, jsonResponse } from '../openapi/responses.js';
 
 /** `GET /api/v1/admin/me`: lets the SPA confirm that the signed-in Firebase user is an administrator. */
-export function adminMeRoutes(app: FastifyInstance, flags: FeatureFlags): void {
+export function adminMeRoutes(
+  app: FastifyInstance,
+  flags: FeatureFlags,
+  emailDailyCap: number,
+): void {
   adminRoutes(app, (scope) => {
     scope.withTypeProvider<ZodTypeProvider>().get(
       '/me',
@@ -32,6 +37,7 @@ export function adminMeRoutes(app: FastifyInstance, flags: FeatureFlags): void {
           email: admin.email,
           role: 'admin' as const,
           features: buildAdminFeatures(flags),
+          emailSending: { dailyCap: emailDailyCap, maxDays: MAX_RESCHEDULES + 1 },
         };
       },
     );

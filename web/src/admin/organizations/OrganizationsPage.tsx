@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Building2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/api';
 import {
@@ -50,32 +51,39 @@ export default function OrganizationsPage() {
     {
       key: 'slug',
       header: t('organizations.columns.slug'),
-      cell: (o) => <code className="text-sm">{o.slug}</code>,
+      cell: (o) => <code className="wrap-anywhere text-sm">{o.slug}</code>,
     },
     {
       key: 'createdAt',
       header: t('organizations.columns.createdAt'),
-      cell: (o) => formatDate(o.createdAt, language),
+      cell: (o) => <span className="whitespace-nowrap">{formatDate(o.createdAt, language)}</span>,
     },
     {
       key: 'actions',
       header: <span className="sr-only">{t('organizations.columns.actions')}</span>,
+      label: '',
       className: 'text-right',
       cell: (o) => (
         <div className="flex justify-end gap-1">
           <Button
             variant="ghost"
+            icon={Pencil}
+            className="px-3"
             aria-label={t('organizations.rename.action', { name: o.name })}
+            title={t('organizations.rename.action', { name: o.name })}
             onClick={() => setDialog({ kind: 'rename', organization: o })}
           >
-            {t('organizations.rename.label')}
+            <span className="md:max-xl:hidden">{t('organizations.rename.label')}</span>
           </Button>
           <Button
-            variant="ghost"
+            variant="dangerGhost"
+            icon={Trash2}
+            className="px-3"
             aria-label={t('organizations.delete.action', { name: o.name })}
+            title={t('organizations.delete.action', { name: o.name })}
             onClick={() => setDialog({ kind: 'delete', organization: o })}
           >
-            {t('organizations.delete.label')}
+            <span className="md:max-xl:hidden">{t('organizations.delete.label')}</span>
           </Button>
         </div>
       ),
@@ -83,7 +91,9 @@ export default function OrganizationsPage() {
   ];
 
   const createButton = (
-    <Button onClick={() => setDialog({ kind: 'create' })}>{t('organizations.create.open')}</Button>
+    <Button icon={Plus} onClick={() => setDialog({ kind: 'create' })}>
+      {t('organizations.create.open')}
+    </Button>
   );
   const close = () => setDialog(null);
 
@@ -108,6 +118,7 @@ export default function OrganizationsPage() {
   } else if (data.items.length === 0 && cursors.length === 1) {
     body = (
       <EmptyState
+        icon={Building2}
         title={t('organizations.empty.title')}
         description={t('organizations.empty.description')}
         action={createButton}
