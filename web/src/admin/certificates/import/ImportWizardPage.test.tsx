@@ -12,6 +12,7 @@ import { expectNoA11yViolations } from '@/test/axe';
 import { createTestQueryClient } from '@/test/render';
 import { server, setupMswServer } from '@/test/server';
 import { runnerTuning } from './bulk-runner';
+import { AdminSessionContext, type AdminSession } from '../../session-context';
 import ImportWizardPage from './ImportWizardPage';
 
 setupMswServer();
@@ -125,7 +126,16 @@ function Location() {
   return <div data-testid="loc">{loc.pathname + loc.search}</div>;
 }
 
-function renderPage() {
+function renderPage(emailSending?: AdminSession['emailSending']) {
+  const session: AdminSession | null = emailSending
+    ? {
+        uid: 'a1',
+        email: 'a1@example.org',
+        features: { bulkIssuance: true, publicPdfGeneration: true },
+        emailSending,
+        signOut: () => Promise.resolve(),
+      }
+    : null;
   const router = createMemoryRouter(
     [
       { path: '/admin/certificates/import', element: <ImportWizardPage /> },
@@ -138,7 +148,9 @@ function renderPage() {
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={createTestQueryClient()}>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <AdminSessionContext value={session}>
+            <RouterProvider router={router} />
+          </AdminSessionContext>
         </ToastProvider>
       </QueryClientProvider>
     </I18nextProvider>,
@@ -167,10 +179,10 @@ async function toPreview(user: User, text: string, subject = 'Attended DevFest')
     new File([text], 'people.csv', { type: 'text/csv', lastModified: 1_700_000_000_000 }),
   );
   await user.click(screen.getByRole('button', { name: 'Continue to preview' }));
-  await screen.findByRole('button', { name: /^Import \d+ certificates$/ });
+  await screen.findByRole('button', { name: /^Import [\d,]+ certificates?$/ });
 }
 
-const startButton = () => screen.getByRole('button', { name: /^Import \d+ certificates$/ });
+const startButton = () => screen.getByRole('button', { name: /^Import [\d,]+ certificates?$/ });
 
 describe('ImportWizardPage', () => {
   it('imports 1200 rows as chunks of 500, 500 and 200 with distinct idempotency keys', async () => {
@@ -180,7 +192,7 @@ describe('ImportWizardPage', () => {
     const { container } = renderPage();
     await toPreview(user, csv(1200));
 
-    expect(screen.getByRole('button', { name: 'Import 1200 certificates' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import 1,200 certificates' })).toBeInTheDocument();
     const counts = screen.getByRole('group', { name: 'Summary of the file' });
     expect(within(counts).getAllByText('1,200').length).toBeGreaterThanOrEqual(3);
     // Virtualised: far fewer rows in the DOM than in the file.
@@ -319,7 +331,41 @@ describe('ImportWizardPage', () => {
     renderPage();
     await toPreview(user, csv(3));
     await user.click(startButton());
-    await screen.findByText(/Created certificates: 3/);
+    expect(await screen.findByText('Created certificates: 0')).toBeInTheDocument();
+    expect(screen.getByText(/Already created by an earlier import.*: 3/)).toBeInTheDocument();
+    expect(screen.getByText('E-mails queued: 0')).toBeInTheDocument();
+  });
+
+  it('counts a chunk as created when only its answer was lost', async () => {
+    lookups();
+    bulk((post, call) =>
+      call === 1 ? HttpResponse.error() : created(post, { 'Idempotent-Replayed': 'true' }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await toPreview(user, csv(3));
+    await user.click(startButton());
+    expect(await screen.findByText('Created certificates: 3')).toBeInTheDocument();
+    expect(screen.getByText('E-mails queued: 3')).toBeInTheDocument();
+    expect(screen.queryByText(/earlier import/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [2, null],
+    [3, /at least 2 days/],
+    [9, /About 8 e-mails of this import can be sent/],
+  ])('tells how the daily e-mail limit affects %i e-mails', async (rows, note) => {
+    lookups();
+    bulk();
+    const user = userEvent.setup();
+    renderPage({ dailyCap: 2, maxDays: 4 });
+    await toPreview(user, csv(rows));
+    if (note) expect(screen.getByText(note)).toBeInTheDocument();
+    else expect(screen.queryByText(/e-mails are sent per day/)).not.toBeInTheDocument();
+    await user.click(startButton());
+    await screen.findByText(`Created certificates: ${String(rows)}`);
+    if (note) expect(screen.getByText(note)).toBeInTheDocument();
+    else expect(screen.queryByText(/e-mails are sent per day/)).not.toBeInTheDocument();
   });
 
   it('shows the replayed state while a chunk of a longer import finishes', async () => {

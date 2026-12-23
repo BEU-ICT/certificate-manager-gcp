@@ -220,7 +220,7 @@ describe('IssueCertificatePage', () => {
       within(list)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['React×', 'Node×']);
+    ).toEqual(['React', 'Node']);
 
     await user.type(input, 'y'.repeat(41) + '{Enter}');
     expect(await screen.findByText('A skill must have at most 40 characters.')).toBeInTheDocument();
@@ -246,15 +246,15 @@ describe('IssueCertificatePage', () => {
 
     await user.click(input);
     await user.paste('Cloud, DevOps,');
-    expect(chips()).toEqual(['Cloud×', 'DevOps×']);
+    expect(chips()).toEqual(['Cloud', 'DevOps']);
     expect(input).toHaveValue('');
 
     // Text after the last comma stays editable and is added on leaving the field.
     await user.paste('cloud,,React,Node');
-    expect(chips()).toEqual(['Cloud×', 'DevOps×', 'React×']);
+    expect(chips()).toEqual(['Cloud', 'DevOps', 'React']);
     expect(input).toHaveValue('Node');
     await user.tab();
-    expect(chips()).toEqual(['Cloud×', 'DevOps×', 'React×', 'Node×']);
+    expect(chips()).toEqual(['Cloud', 'DevOps', 'React', 'Node']);
   });
 
   it('keeps pasted skills that cannot be added in the field', async () => {

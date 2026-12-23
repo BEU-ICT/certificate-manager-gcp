@@ -1,4 +1,5 @@
 import { useState, type InputHTMLAttributes, type Ref } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '@/components';
 import { controlClass, cx } from '@/components/cx';
@@ -22,15 +23,19 @@ export function PasswordField({ label, error, className, ref, ...rest }: Passwor
             type={visible ? 'text' : 'password'}
             {...control}
             {...rest}
-            className={cx(controlClass, 'pr-20')}
+            className={cx(controlClass, 'pr-12')}
           />
           <button
             type="button"
             aria-label={visible ? t('login.hidePassword') : t('login.showPassword')}
             onClick={() => setVisible((v) => !v)}
-            className="absolute inset-y-0 right-0 min-w-11 rounded-control px-3 text-sm font-medium text-primary hover:underline"
+            className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-control text-ink-muted hover:text-ink"
           >
-            {visible ? t('login.hide') : t('login.show')}
+            {visible ? (
+              <EyeOff aria-hidden="true" className="size-5" />
+            ) : (
+              <Eye aria-hidden="true" className="size-5" />
+            )}
           </button>
         </div>
       )}

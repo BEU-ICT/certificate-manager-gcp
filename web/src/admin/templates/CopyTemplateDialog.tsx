@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { isApiError } from '@/api';
-import { Button, Dialog, Select, useToast } from '@/components';
+import { Alert, Button, Dialog, Select, useToast } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
 import { OrganizationSelect } from '../events/OrganizationSelect';
@@ -103,9 +103,9 @@ export function CopyTemplateDialog({
           {t('admin:templates.copy.intro', { reference: template.reference })}
         </p>
         {failure ? (
-          <p role="alert" className="rounded-control bg-danger-soft p-3 font-medium text-danger">
+          <Alert tone="danger" role="alert">
             {failure}
-          </p>
+          </Alert>
         ) : null}
         <OrganizationSelect
           label={t('admin:templates.fields.organization')}

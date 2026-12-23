@@ -57,11 +57,14 @@
     },
     "empty": {
       "title": "Məlumat yoxdur"
+    },
+    "filters": {
+      "title": "Filtrlər",
+      "active": "Filtrlər ({{n}} aktiv)"
     }
   },
   "layout": {
     "skipToContent": "Məzmuna keç",
-    "logo": "Loqo",
     "openMenu": "Menyunu aç",
     "closeMenu": "Menyunu bağla",
     "footer": {

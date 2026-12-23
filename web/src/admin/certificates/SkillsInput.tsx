@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, FormField } from '@/components';
 import { controlClass } from '@/components/cx';
@@ -98,11 +99,12 @@ export function SkillsInput({
                   <span>{skill}</span>
                   <Button
                     variant="ghost"
+                    className="px-2"
                     disabled={disabled}
                     aria-label={t('certificates.issueForm.skillRemove', { skill })}
                     onClick={() => onChange(value.filter((s) => s !== skill))}
                   >
-                    <span aria-hidden="true">×</span>
+                    <X aria-hidden="true" className="size-4" />
                   </Button>
                 </li>
               ))}
@@ -129,6 +131,8 @@ export function SkillsInput({
             />
             <Button
               variant="secondary"
+              icon={Plus}
+              className="shrink-0 whitespace-nowrap"
               disabled={disabled || draft === ''}
               onClick={() => commit(draft)}
             >

@@ -40,8 +40,6 @@
     "sso": "Continue with single sign-on",
     "ssoIntro": "You sign in with your organization's identity provider.",
     "forgot": "Forgot password?",
-    "show": "Show",
-    "hide": "Hide",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "sessionExpired": "Your session expired. Sign in again.",
@@ -108,7 +106,8 @@
       "templates_other": "{{count}} templates",
       "certificates_one": "{{count}} certificate",
       "certificates_other": "{{count}} certificates",
-      "hint": "Remove these items first, then try again."
+      "hint": "Delete its events first, then try again.",
+      "permanent": "Templates and certificates are kept permanently, so this organization cannot be deleted."
     },
     "fields": {
       "name": "Name",
@@ -181,7 +180,7 @@
       "templates_other": "{{count}} templates",
       "certificates_one": "{{count}} certificate",
       "certificates_other": "{{count}} certificates",
-      "hint": "Remove these items first, then try again."
+      "permanent": "Templates and certificates are kept permanently, so this event cannot be deleted."
     },
     "fields": {
       "organization": "Organization",
@@ -232,7 +231,6 @@
       }
     },
     "copied": "Copied to clipboard",
-    "copyLabel": "Copy",
     "copyFailed": "Could not copy to clipboard",
     "copyReference": "Copy reference {{reference}}",
     "immutable": "Templates cannot be edited. Upload a new version; existing certificates keep their version.",
@@ -249,7 +247,6 @@
     },
     "columns": {
       "reference": "Reference",
-      "organization": "Organization",
       "event": "Event",
       "type": "Type",
       "version": "Version",
@@ -421,9 +418,7 @@
     "columns": {
       "owner": "Owner",
       "event": "Event",
-      "organization": "Organization",
       "type": "Type",
-      "subject": "Subject",
       "issuedAt": "Issued",
       "status": "Status",
       "emailStatus": "Email",
@@ -550,7 +545,8 @@
           "rateLimitedRetry": "Too many resends for this certificate. Try again in {{seconds}} seconds.",
           "notFound": "This certificate no longer exists."
         }
-      }
+      },
+      "createdByYou": "You ({{email}})"
     },
     "importWizard": {
       "title": "Import certificates from a file",
@@ -577,7 +573,12 @@
       },
       "continue": "Continue to preview",
       "back": "Back",
-      "start": "Import {{n}} certificates",
+      "start_one": "Import {{formatted}} certificate",
+      "start_other": "Import {{formatted}} certificates",
+      "emailLimit": {
+        "spread": "At most {{cap}} e-mails are sent per day. Sending the e-mails of this import takes at least {{days}} days; until then they are shown as pending.",
+        "exceeded": "At most {{cap}} e-mails are sent per day, and an e-mail waits for at most {{days}} days. About {{max}} e-mails of this import can be sent; the others will be marked as failed and have to be resent."
+      },
       "blocking": {
         "tooLarge": "The file is larger than {{max}} MB.",
         "legacyXls": "Old .xls files are not supported. Save the file as .xlsx or .csv.",
@@ -651,7 +652,8 @@
         "retrying": "Connection problem, retrying (attempt {{attempt}})…"
       },
       "failure": {
-        "invalid": "The server rejected {{n}} rows. Nothing from this part was created. Exclude the rows or go back, then resume.",
+        "invalid_one": "The server rejected {{formatted}} row. Nothing from this part was created. Exclude the row or go back, then resume.",
+        "invalid_other": "The server rejected {{formatted}} rows. Nothing from this part was created. Exclude the rows or go back, then resume.",
         "pinned": "The outcome of the failed part is unknown, so its rows cannot be excluded now; the same rows are sent again with the same key. Resume the import.",
         "unknown": "The import stopped because of an unexpected error.",
         "rowExclude": "Exclude row {{row}} ({{name}})",
@@ -672,6 +674,7 @@
       },
       "summary": {
         "created": "Created certificates: {{formatted}}",
+        "existing": "Already created by an earlier import, not created again: {{formatted}}",
         "emails": "E-mails queued: {{formatted}}",
         "viewList": "View imported certificates",
         "another": "Import another file"
