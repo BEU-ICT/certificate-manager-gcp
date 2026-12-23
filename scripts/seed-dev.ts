@@ -89,7 +89,7 @@ function onpremEnv(): Record<string, string | undefined> {
     LOG_LEVEL: p['LOG_LEVEL'] ?? 'warn',
     SERVICE_URL: need('PUBLIC_ORIGIN'),
     PUBLIC_BASE_URL: need('PUBLIC_ORIGIN'),
-    PDF_PUBLIC_BASE_URL: need('PUBLIC_ORIGIN'),
+    PDF_PUBLIC_BASE_URL: `${need('PUBLIC_ORIGIN')}/pdfs`,
     BOOTSTRAP_ADMIN_EMAIL: need('ADMIN_EMAIL'),
     DB_ADAPTER: 'postgres',
     DATABASE_URL: `postgres://${user}:${password}@${bind}:${p['POSTGRES_PORT'] || '5432'}/${need('POSTGRES_DB')}`,

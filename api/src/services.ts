@@ -153,6 +153,7 @@ export function buildServices(
   return {
     pdf,
     publicPdf,
+    storedPdfUrl: (pdfPath) => ports.storage.publicUrl(pdfPath),
     organizations,
     organizationReferences,
     events,

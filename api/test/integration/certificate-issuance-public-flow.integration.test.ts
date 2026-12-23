@@ -61,7 +61,7 @@ class StubPdf {
 }
 
 const admin = { authorization: `Bearer ${fakeToken('admin-1', 'admin')}` };
-const PDF_BASE = 'https://pdf.test';
+const PDF_BASE = 'https://storage.example.test';
 const FORBIDDEN = ['email', 'pdfPath', 'createdBy', 'emailStatus', 'revokeReason', 'templateId'];
 
 let app: FastifyInstance | undefined;
@@ -107,7 +107,7 @@ async function setup() {
     ports,
     services,
     adminRateLimitPerMin: 100_000,
-    publicUrls: { publicBaseUrl: 'https://app.test', pdfPublicBaseUrl: PDF_BASE },
+    publicBaseUrl: 'https://app.test',
     flags: createFeatureFlags(parseFlags({ FEATURE_BULK_ISSUANCE: 'true' }, true).flags),
   });
   const body = (over: Record<string, unknown> = {}) => ({

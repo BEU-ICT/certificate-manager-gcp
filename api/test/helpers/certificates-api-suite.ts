@@ -43,10 +43,7 @@ export function describeCertificatesApi(
       ports: fakes,
       services: buildServices(fakes),
       adminRateLimitPerMin: 100_000,
-      publicUrls: {
-        publicBaseUrl: 'https://app.example.test/',
-        pdfPublicBaseUrl: 'https://pdf.example.test',
-      },
+      publicBaseUrl: 'https://app.example.test/',
     });
     return fakes;
   }
@@ -248,7 +245,7 @@ export function describeCertificatesApi(
         emailSentAt: new Date(T0 + 5).toISOString(),
         emailLastError: 'earlier',
         publicUrl: `https://app.example.test/c/${full.id}`,
-        pdfUrl: 'https://pdf.example.test/certificates/abc%20def.pdf',
+        pdfUrl: 'https://storage.example.test/pdfs/certificates/abc%20def.pdf',
         pdfGeneratedAt: new Date(T0 + 9).toISOString(),
         legacy: null,
         createdBy: 'admin-1',

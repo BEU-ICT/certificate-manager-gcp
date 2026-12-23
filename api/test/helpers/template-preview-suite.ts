@@ -50,7 +50,7 @@ export function describeTemplatePreviewApi(
       ports: fakes,
       services,
       log: { level: 'silent' },
-      publicUrls: { publicBaseUrl: `${BASE}/`, pdfPublicBaseUrl: 'https://pdf.example.test' },
+      publicBaseUrl: `${BASE}/`,
       ...(adminRateLimitPerMin !== undefined && { adminRateLimitPerMin }),
     });
     const org = await services.organizations.create({ name: 'Acme', slug: 'acme' });

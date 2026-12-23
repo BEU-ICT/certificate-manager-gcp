@@ -19,7 +19,6 @@ import type { Services } from '../../src/wiring.js';
 
 const ID = 'AbCdEfGhIjKlMnOpQrStUv';
 const REF = 'acme-devfest-attendance-v0';
-const URLS = { publicBaseUrl: 'https://app.test', pdfPublicBaseUrl: 'https://pdf.test/' };
 const PDF_BYTES = Buffer.from('%PDF-1.7 stub');
 
 const cert = (over: Partial<Certificate> = {}): Certificate => ({
@@ -135,7 +134,7 @@ function start(s: Setup, flagEnv: Record<string, string> = {}, service = s.newSe
   app = buildApp({
     ports: s.fakes,
     services,
-    publicUrls: URLS,
+    publicBaseUrl: 'https://app.test',
     flags: createFeatureFlags(parseFlags(flagEnv, false).flags),
   });
   return app;
@@ -151,7 +150,7 @@ describe('GET /api/v1/public/certificates/{id}/pdf', () => {
     start(s);
     const res = await get();
     expect(res.statusCode).toBe(302);
-    expect(res.headers['location']).toBe('https://pdf.test/pdfs/token-1.pdf');
+    expect(res.headers['location']).toBe('https://storage.example.test/pdfs/token-1.pdf');
     expect(res.headers['cache-control']).toBe('no-store');
     const stored = s.fakes.storage.objects.get('pdfs:token-1.pdf');
     expect(stored?.body.equals(PDF_BYTES)).toBe(true);
@@ -181,7 +180,7 @@ describe('GET /api/v1/public/certificates/{id}/pdf', () => {
     expect(s.stub.renders).toBe(1);
     const res = await get();
     expect(res.statusCode).toBe(302);
-    expect(res.headers['location']).toBe('https://pdf.test/pdfs/token-1.pdf');
+    expect(res.headers['location']).toBe('https://storage.example.test/pdfs/token-1.pdf');
     expect(s.stub.renders).toBe(1);
     expect(pdfObjects(s)).toHaveLength(1);
   });
@@ -307,7 +306,7 @@ describe('GET /api/v1/public/certificates/{id}/pdf', () => {
     expect(s.stub.renders).toBe(0);
     const existing = await get('BbCdEfGhIjKlMnOpQrStUv');
     expect(existing.statusCode).toBe(302);
-    expect(existing.headers['location']).toBe('https://pdf.test/pdfs/old.pdf');
+    expect(existing.headers['location']).toBe('https://storage.example.test/pdfs/old.pdf');
   });
 
   it('missing template: 500 INTERNAL with an ERROR log naming certificate and template', async () => {

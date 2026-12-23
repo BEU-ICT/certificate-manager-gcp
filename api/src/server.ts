@@ -49,7 +49,7 @@ const app = buildApp({
   adminPreAuthRateLimitPerMin: ADMIN_PRE_AUTH_FACTOR * config.rateLimit.adminPerMin,
   publicRateLimitPerMin: config.rateLimit.publicPerMin,
   emailDailyCap: composition.emailDailyCap,
-  publicUrls: { publicBaseUrl: config.publicBaseUrl, pdfPublicBaseUrl: config.pdfPublicBaseUrl },
+  publicBaseUrl: config.publicBaseUrl,
 });
 
 if (config.adapters.storage === 'fs') {
