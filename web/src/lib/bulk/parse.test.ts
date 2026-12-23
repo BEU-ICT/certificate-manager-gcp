@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCertificateFile } from './index';
+import { processGrid } from './parse';
 import { headerKey, matchHeader } from './headers';
 import { detectDelimiter, parseCsv } from './csv';
 import {
@@ -152,8 +153,28 @@ describe('row validation', () => {
     ]);
     expect(out.rows[0]?.errors[0]).toMatchObject({ max: 120 });
     expect(codes(1)).toEqual(['issuedAt:future']);
-    expect(codes(2)).toEqual(['skills:tooLong', 'issuedAt:required']);
+    expect(codes(2)).toEqual(['skills:tooLong']);
     expect(out.rows[2]?.rowNumber).toBe(4);
+  });
+
+  it('accepts an empty issue date, like the API, but not an unreadable one', async () => {
+    const text = `${HEADER.join(',')}\nA,,Talk,,\nB,,Talk,,"  "\nC,,Talk,,soon\n`;
+    const out = ok(await parse(csvFile(text)));
+    expect(out.rows.map((r) => r.values.issuedAt)).toEqual(['', '', 'soon']);
+    expect(out.rows.map((r) => r.errors.map((e) => e.code))).toEqual([[], [], ['invalid']]);
+
+    const cells = ok(
+      processGrid(
+        [
+          ['name', 'date'],
+          ['A', null],
+          ['B', new Date(NaN)],
+        ],
+        'xlsx',
+        { now: NOW },
+      ),
+    );
+    expect(cells.rows.map((r) => r.errors.map((e) => e.code))).toEqual([[], ['invalid']]);
   });
 
   it('treats e-mails that normalise to blank as absent, like the server', async () => {

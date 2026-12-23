@@ -139,9 +139,9 @@ function validateRow(
   if (columns.has('issuedAt')) {
     const cell = raw('issuedAt');
     const text = cellText(cell).trim();
-    if (text === '') {
-      errors.push({ field: 'issuedAt', code: 'required' });
-    } else {
+    // An empty cell is fine: the API issues such rows at the current time. A Date cell without a
+    // readable day also has no text, but it is not empty.
+    if (text !== '' || cell instanceof Date) {
       const day =
         cell instanceof Date
           ? fromDate(cell)
@@ -165,8 +165,9 @@ function validateRow(
  * Turns a grid of cells (header first) into validated rows. Exported for the format readers.
  *
  * Absent optional columns (`email`, `subject`, `skills`, `issuedAt`) are not validated: they only
- * produce a `missingColumn` notice and an empty value. The consuming UI must treat columns the
- * API requires (`subject`, `issuedAt`) as missing data and not submit such rows as valid.
+ * produce a `missingColumn` notice and an empty value. The API needs a subject for every row, its
+ * own or the common one, so the consuming UI must not submit rows without either as valid. A row
+ * with an empty `issuedAt` is valid; the API then uses the current time.
  *
  * A digits-only date text such as "2024" is read as an Excel serial (day 2024 since 1899-12-30),
  * not as a year, as specified in issue BEU-ICT/certificate-manager#343.
