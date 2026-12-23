@@ -57,11 +57,14 @@
     },
     "empty": {
       "title": "Məlumat yoxdur"
+    },
+    "filters": {
+      "title": "Filtrlər",
+      "active": "Filtrlər ({{n}} aktiv)"
     }
   },
   "layout": {
     "skipToContent": "Məzmuna keç",
-    "logo": "Loqo",
     "openMenu": "Menyunu aç",
     "closeMenu": "Menyunu bağla",
     "footer": {
@@ -70,8 +73,7 @@
     "admin": {
       "navLabel": "Əsas naviqasiya",
       "signOut": "Çıxış",
-      "signedInAs": "Daxil olub: {{email}}",
-      "comingSoon": "Bu bölmə tezliklə əlavə olunacaq."
+      "signedInAs": "Daxil olub: {{email}}"
     },
     "nav": {
       "dashboard": "İdarə paneli",

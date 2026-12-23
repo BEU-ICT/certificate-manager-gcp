@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { ToastProvider } from '@/components';
+import i18n from '@/i18n';
 import { expectNoA11yViolations } from '@/test/axe';
 import { renderWithProviders } from '@/test/render';
 import { server, setupMswServer } from '@/test/server';
@@ -239,6 +240,33 @@ describe('TemplateUploadPage', () => {
     );
   });
 
+  it('uploads a reference folder: sends the font licence, leaves golden.png out and says so', async () => {
+    let form: FormData | undefined;
+    server.use(
+      ...lookups(),
+      http.post(UPLOAD, async ({ request }) => {
+        form = await request.formData();
+        return HttpResponse.json(RESULT, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await fillTarget(user);
+    await pickFolder(user, [
+      ...goodFolder(),
+      pick('LICENSE.txt', 'OFL', 'my-template/fonts/LICENSE.txt'),
+      pick('golden.png', 10, 'my-template/golden.png'),
+    ]);
+    expect(await screen.findByText(/^golden\.png will not be uploaded/)).toBeInTheDocument();
+    expect(screen.getByText(/4 files selected/)).toBeInTheDocument();
+    expect(screen.queryByText('Fix these problems before uploading')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Upload' }));
+
+    expect(await screen.findByRole('heading', { name: 'Template uploaded' })).toBeInTheDocument();
+    expect((form?.get('fonts/LICENSE.txt') as File).name).toBe('fonts/LICENSE.txt');
+    expect(form?.has('golden.png')).toBe(false);
+  });
+
   it('renders 422 findings grouped by file, keeps the files and allows a retry', async () => {
     let attempts = 0;
     server.use(
@@ -256,7 +284,7 @@ describe('TemplateUploadPage', () => {
                   code: 'SVG_SCRIPT',
                   path: 'background.svg',
                   file: 'background.svg',
-                  message: 'Script elements are not allowed',
+                  message: '<script> elements are not allowed',
                 },
                 {
                   code: 'SVG_ONLOAD',
@@ -306,6 +334,12 @@ describe('TemplateUploadPage', () => {
     // The selection survives so the author can fix and retry.
     expect(screen.getByRole('list', { name: 'Files in the package' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
+
+    await act(() => i18n.changeLanguage('az'));
+    expect(within(box).getByText('<script> elementlərinə icazə verilmir')).toBeInTheDocument();
+    expect(within(box).getByText('SVG_SCRIPT')).toBeInTheDocument();
+    expect(within(box).queryByText(/not allowed|Not used/)).not.toBeInTheDocument();
+    await act(() => i18n.changeLanguage('en'));
 
     await user.click(screen.getByRole('button', { name: 'Upload' }));
     expect(await screen.findByRole('heading', { name: 'Template uploaded' })).toBeInTheDocument();

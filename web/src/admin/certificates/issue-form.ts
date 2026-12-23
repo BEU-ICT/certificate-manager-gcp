@@ -11,6 +11,7 @@ import {
   SKILLS_MAX_ITEMS,
   SUBJECT_MAX,
 } from '@/lib/certificateContent';
+import { calendarDay } from '@/lib/calendarDay';
 import type { IssueCertificateBody } from './issue-api';
 
 export interface IssueFormValues {
@@ -27,12 +28,6 @@ export interface IssueFormValues {
   issuedDate: string;
 }
 
-/** Calendar day of `date` in the browser's time zone, `YYYY-MM-DD`. */
-export function localDay(date: Date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 export function defaultValues(): IssueFormValues {
   return {
     organizationId: '',
@@ -43,7 +38,7 @@ export function defaultValues(): IssueFormValues {
     email: '',
     subject: '',
     skills: [],
-    issuedDate: localDay(),
+    issuedDate: calendarDay(),
   };
 }
 
@@ -95,14 +90,14 @@ export function issueSchema(t: TFunction) {
     issuedDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, m.dateRequired)
-      .refine((d) => d <= localDay(), m.dateFuture),
+      .refine((d) => d <= calendarDay(), m.dateFuture),
   });
 }
 
 /**
- * The request body. A date other than today is sent as noon UTC of that day (the API shows the
- * UTC calendar day); today is sent as the current instant, because a later time of day would lie
- * in the future.
+ * The request body. A date other than today is sent as noon UTC of that day, which is the same
+ * calendar day in Baku; today is sent as the current instant, because a later time of day would
+ * lie in the future.
  */
 export function toRequestBody(
   values: IssueFormValues,
@@ -120,7 +115,7 @@ export function toRequestBody(
     subject: normalizeText(values.subject),
     ...(skills.length > 0 ? { skills } : {}),
     issuedAt:
-      values.issuedDate === localDay(now)
+      values.issuedDate === calendarDay(now)
         ? now.toISOString()
         : `${values.issuedDate}T12:00:00.000Z`,
   };

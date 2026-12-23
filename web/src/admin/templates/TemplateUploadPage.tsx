@@ -1,20 +1,23 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowLeft, BookOpen, Eye, Upload, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { isApiError, type ApiError, type ApiErrorDetail } from '@/api';
-import { Badge, Button, ErrorState, Select, Skeleton } from '@/components';
+import { Alert, Badge, Button, ErrorState, iconLinkClass, Select, Skeleton } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
 import { TEMPLATE_AUTHORING_GUIDE_URL } from '@/lib/docs';
 import { formatNumber } from '@/lib/format';
 import { OrganizationSelect } from '../events/OrganizationSelect';
+import { serverMessage } from '../server-messages';
 import { useTemplate, useUploadTemplate, type TemplateUploadResult } from './api';
 import { EventSelect } from './EventSelect';
 import { formatBytes } from './format';
 import {
   precheck,
   readConfig,
+  splitSkipped,
   totalBytes,
   type ConfigState,
   type PackageEntry,
@@ -35,6 +38,8 @@ const WARNING_CODES = new Set([
 
 interface Selection {
   entries: PackageEntry[];
+  /** Files of the folder that are not part of the package and are not sent. */
+  skipped: PackageEntry[];
   config: ConfigState;
 }
 
@@ -80,7 +85,7 @@ function Findings({
                   {detail.code ? <code className="text-sm">{detail.code}</code> : null}
                   <span>
                     {detail.path !== path ? <code>{detail.path}: </code> : null}
-                    {detail.message}
+                    {serverMessage(t, detail.message)}
                   </span>
                 </li>
               ))}
@@ -106,14 +111,14 @@ function SuccessScreen({ result }: { result: TemplateUploadResult }) {
       <h1 id="page-title" className="text-2xl font-semibold">
         {t('admin:templates.uploadForm.success.title')}
       </h1>
-      <div role="status" className="rounded-control bg-success-soft p-3 text-ink">
+      <Alert tone="success" role="status">
         <p>
           {t('admin:templates.uploadForm.success.created', {
             reference: result.reference,
             version: result.version,
           })}
         </p>
-      </div>
+      </Alert>
       <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
         <dt className="font-medium text-ink-muted">{t('admin:templates.columns.reference')}</dt>
         <dd className="break-all font-mono">{result.reference}</dd>
@@ -131,7 +136,7 @@ function SuccessScreen({ result }: { result: TemplateUploadResult }) {
         <p>{t('admin:templates.uploadForm.success.noWarnings')}</p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => setPreviewing(true)}>
+        <Button variant="secondary" icon={Eye} onClick={() => setPreviewing(true)}>
           {t('admin:templates.detail.preview')}
         </Button>
         <Button
@@ -197,11 +202,12 @@ export default function TemplateUploadPage() {
         }
       : { organizationId, eventId, type };
 
-  async function onEntries(entries: PackageEntry[]) {
+  async function onEntries(all: PackageEntry[]) {
     const id = ++picked.current;
+    const { entries, skipped } = splitSkipped(all);
     const config = await readConfig(entries);
     if (id !== picked.current) return;
-    setSelection({ entries, config });
+    setSelection({ entries, skipped, config });
     setFailure(null);
     setPickFailed(false);
   }
@@ -266,8 +272,9 @@ export default function TemplateUploadPage() {
   const back = (
     <Link
       to={from ? `/admin/templates/${encodeURIComponent(from)}` : '/admin/templates'}
-      className="text-primary underline"
+      className={iconLinkClass}
     >
+      <ArrowLeft aria-hidden="true" className="size-5" />
       {t('admin:templates.detail.back')}
     </Link>
   );
@@ -316,8 +323,9 @@ export default function TemplateUploadPage() {
           href={TEMPLATE_AUTHORING_GUIDE_URL[language]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary underline"
+          className={iconLinkClass}
         >
+          <BookOpen aria-hidden="true" className="size-5" />
           {t('admin:templates.uploadForm.guideLink')}
           <span className="sr-only"> ({t('admin:certificates.detail.newTab')})</span>
         </a>
@@ -330,13 +338,13 @@ export default function TemplateUploadPage() {
           event.preventDefault();
           void submit();
         }}
-        className="flex max-w-3xl flex-col gap-4"
+        className="flex max-w-3xl flex-col gap-4 rounded-card border border-line bg-surface p-4 sm:p-6"
       >
         {failure && !invalid ? (
-          <p role="alert" className="rounded-control bg-danger-soft p-3 font-medium text-danger">
+          <Alert tone="danger" role="alert">
             {errorMessage(t, failure.code)}
             {failure.requestId ? <code className="ml-2 text-sm">{failure.requestId}</code> : null}
-          </p>
+          </Alert>
         ) : null}
         {locked && source.data ? (
           <div className="flex flex-col gap-1">
@@ -455,8 +463,13 @@ export default function TemplateUploadPage() {
                   </li>
                 ))}
             </ul>
+            {selection.skipped.map(({ path }) => (
+              <Alert tone="warning" key={path} role="status">
+                {t('admin:templates.uploadForm.skipped', { path })}
+              </Alert>
+            ))}
             {issues.length > 0 ? (
-              <div role="alert" className="rounded-control bg-danger-soft p-3">
+              <Alert tone="danger" role="alert" className="text-ink">
                 <h3 className="font-semibold text-danger">
                   {t('admin:templates.uploadForm.checks')}
                 </h3>
@@ -467,13 +480,13 @@ export default function TemplateUploadPage() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Alert>
             ) : null}
           </section>
         ) : null}
 
         {invalid ? (
-          <div role="alert" className="rounded-control bg-danger-soft p-3">
+          <Alert tone="danger" role="alert" className="text-ink">
             <p className="mb-2 font-medium text-danger">
               {t('admin:templates.uploadForm.rejected')}
             </p>
@@ -484,12 +497,12 @@ export default function TemplateUploadPage() {
               details={failure.details ?? []}
             />
             {failure.requestId ? <code className="text-sm">{failure.requestId}</code> : null}
-          </div>
+          </Alert>
         ) : null}
         {failure?.status === 422 && !invalid ? (
-          <p role="alert" className="rounded-control bg-danger-soft p-3 font-medium text-danger">
+          <Alert tone="danger" role="alert">
             {t('admin:templates.uploadForm.mismatch')}
-          </p>
+          </Alert>
         ) : null}
 
         {uploading && progress ? (
@@ -511,13 +524,13 @@ export default function TemplateUploadPage() {
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={uploading}>
+          <Button type="submit" icon={Upload} loading={uploading}>
             {uploading
               ? t('admin:templates.uploadForm.uploading')
               : t('admin:templates.uploadForm.submit')}
           </Button>
           {uploading ? (
-            <Button variant="secondary" onClick={() => abort.current?.abort()}>
+            <Button variant="secondary" icon={X} onClick={() => abort.current?.abort()}>
               {t('admin:templates.uploadForm.cancel')}
             </Button>
           ) : null}

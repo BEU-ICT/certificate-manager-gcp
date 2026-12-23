@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,17 +117,10 @@ test.describe('full flow: sign in to revoke', () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('cell', { name: eventName, exact: true })).toBeVisible();
 
-    // golden.png is a test artefact and fonts/LICENSE.txt is refused by the upload (layout allows only
-    // background.svg, fonts/*.ttf, assets/*.png|jpg), so neither is uploaded (see PR description).
-    const upload = join(tmpdir(), `cm-e2e-template-${suffix}`, 'reference');
-    mkdirSync(upload, { recursive: true });
-    cpSync(referencePackage, upload, {
-      recursive: true,
-      filter: (src) => !/(golden\.png|LICENSE\.txt)$/.test(src),
-    });
+    // The folder as it is in the repository: the form leaves golden.png out and sends the licence.
     await page.goto('/admin/templates/new');
     await selectTarget(page);
-    await page.getByLabel('Qovluq seç').setInputFiles(upload);
+    await page.getByLabel('Qovluq seç').setInputFiles(referencePackage);
     await page.getByRole('button', { name: 'Yüklə', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Şablon yükləndi' })).toBeVisible();
     await page.getByRole('button', { name: 'Şablonu aç' }).click();

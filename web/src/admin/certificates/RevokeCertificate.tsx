@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { Ban, RotateCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { isApiError } from '@/api';
-import { Button, Checkbox, Dialog, TextArea, useToast } from '@/components';
+import { Alert, Button, Checkbox, Dialog, TextArea, useToast } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { useRevokeCertificate } from './api';
 
@@ -101,7 +102,12 @@ export function RevokeCertificate({ id, showButton }: { id: string; showButton: 
   return (
     <>
       {showButton ? (
-        <Button variant="secondary" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <Button
+          variant="dangerOutline"
+          icon={Ban}
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+        >
           {t('certificates.detail.revoke')}
         </Button>
       ) : null}
@@ -123,6 +129,7 @@ export function RevokeCertificate({ id, showButton }: { id: string; showButton: 
           <Button
             className="mt-3"
             variant="secondary"
+            icon={RotateCw}
             loading={revoke.isPending}
             onClick={() => void submit(reasonRef.current, false)}
           >
@@ -143,6 +150,7 @@ export function RevokeCertificate({ id, showButton }: { id: string; showButton: 
               type="submit"
               form={formId}
               variant="danger"
+              icon={Ban}
               loading={revoke.isPending}
               disabled={!isValid}
             >
@@ -158,9 +166,9 @@ export function RevokeCertificate({ id, showButton }: { id: string; showButton: 
           className="flex flex-col gap-4"
         >
           {failure ? (
-            <p role="alert" className="rounded-control bg-danger-soft p-3 font-medium text-danger">
+            <Alert tone="danger" role="alert">
               {failure}
-            </p>
+            </Alert>
           ) : null}
           <p>{t('certificates.detail.revokeDialog.consequences')}</p>
           <div>

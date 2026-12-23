@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
@@ -109,7 +110,7 @@ export function Dialog({ open, onClose, title, children, actions, fullscreen }: 
             aria-label={t('ui.close')}
             className="-m-2 inline-flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted"
           >
-            <span aria-hidden="true">×</span>
+            <X aria-hidden="true" className="size-5" />
           </button>
         </div>
         <div className="mt-3 text-base text-ink">{children}</div>

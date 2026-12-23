@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { isApiError } from '@/api';
-import { Button, Dialog, useToast } from '@/components';
+import { Alert, Button, Dialog, iconLinkClass, useToast } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { inUseCounts, useDeleteOrganization, type InUseCounts, type Organization } from './api';
 
@@ -47,7 +49,12 @@ export function DeleteOrganizationDialog({
             <Button variant="secondary" onClick={onClose} data-autofocus>
               {t('organizations.cancel')}
             </Button>
-            <Button variant="danger" loading={remove.isPending} onClick={() => void confirm()}>
+            <Button
+              variant="danger"
+              icon={Trash2}
+              loading={remove.isPending}
+              onClick={() => void confirm()}
+            >
               {t('organizations.delete.confirm')}
             </Button>
           </>
@@ -55,19 +62,50 @@ export function DeleteOrganizationDialog({
       }
     >
       {failure ? (
-        <p role="alert" className="mb-3 rounded-control bg-danger-soft p-3 font-medium text-danger">
+        <Alert tone="danger" role="alert" className="mb-3">
           {failure}
-        </p>
+        </Alert>
       ) : null}
       {blocked ? (
         <div role="alert">
           <p>{t('organizations.delete.blocked', { name: organization.name })}</p>
-          <ul className="mt-2 list-disc ps-6">
-            <li>{t('organizations.delete.events', { count: blocked.events })}</li>
-            <li>{t('organizations.delete.templates', { count: blocked.templates })}</li>
-            <li>{t('organizations.delete.certificates', { count: blocked.certificates })}</li>
+          <ul className="mt-1 list-disc ps-6">
+            {blocked.events > 0 ? (
+              <li>
+                <Link
+                  to={`/admin/events?organizationId=${encodeURIComponent(organization.id)}`}
+                  className={iconLinkClass}
+                >
+                  {t('organizations.delete.events', { count: blocked.events })}
+                </Link>
+              </li>
+            ) : null}
+            {blocked.templates > 0 ? (
+              <li>
+                <Link
+                  to={`/admin/templates?organizationId=${encodeURIComponent(organization.id)}`}
+                  className={iconLinkClass}
+                >
+                  {t('organizations.delete.templates', { count: blocked.templates })}
+                </Link>
+              </li>
+            ) : null}
+            {blocked.certificates > 0 ? (
+              <li>
+                <Link
+                  to={`/admin/certificates?organizationId=${encodeURIComponent(organization.id)}`}
+                  className={iconLinkClass}
+                >
+                  {t('organizations.delete.certificates', { count: blocked.certificates })}
+                </Link>
+              </li>
+            ) : null}
           </ul>
-          <p className="mt-3 text-ink-muted">{t('organizations.delete.hint')}</p>
+          <p className="mt-3 text-ink-muted">
+            {blocked.templates > 0 || blocked.certificates > 0
+              ? t('organizations.delete.permanent')
+              : t('organizations.delete.hint')}
+          </p>
         </div>
       ) : (
         <p>{t('organizations.delete.message', { name: organization.name })}</p>

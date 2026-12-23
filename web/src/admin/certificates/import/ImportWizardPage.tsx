@@ -1,12 +1,33 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Download,
+  FileUp,
+  List,
+  RotateCw,
+} from 'lucide-react';
 import type { TFunction } from 'i18next';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useBlocker } from 'react-router-dom';
 import { z } from 'zod';
 import type { ApiError } from '@/api';
-import { Button, ConfirmDialog, FileDropzone, Select, TextField } from '@/components';
+import {
+  Alert,
+  Button,
+  buttonClass,
+  Spinner,
+  ConfirmDialog,
+  FileDropzone,
+  Select,
+  TextField,
+} from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { DEFAULT_LANGUAGE, isLanguage, type Language } from '@/i18n/language';
 import { COLUMN_IDS } from '@/lib/bulk/headers';
@@ -15,11 +36,13 @@ import { TEMPLATE_FILE_NAMES } from '@/lib/bulk/template';
 import type { BlockingError, ColumnId, Notice, ParsedRow, TemplateFormat } from '@/lib/bulk';
 import { codePointLength, normalizeText, SUBJECT_MAX } from '@/lib/certificateContent';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
+import { calendarDay } from '@/lib/calendarDay';
 import { formatDate, formatNumber } from '@/lib/format';
 import { OrganizationSelect } from '../../events/OrganizationSelect';
+import { serverMessage } from '../../server-messages';
+import { AdminSessionContext } from '../../session-context';
 import { EventSelect } from '../../templates/EventSelect';
 import { useTemplateOptions } from '../issue-api';
-import { localDay } from '../issue-form';
 import { postBulkChunk, type BulkBody, type BulkItem } from './bulk-api';
 import {
   buildCsv,
@@ -51,6 +74,8 @@ const EMPTY_SELECTION: SelectionValues = {
   subject: '',
 };
 
+const EMPTY_TOTALS = { created: 0, existing: 0, emails: 0, from: '', to: '' };
+
 interface Parsed {
   rows: ParsedRow[];
   notices: Notice[];
@@ -75,11 +100,14 @@ interface ChunkView {
 
 type Failure =
   | { kind: 'invalid'; general: string[] }
-  | { kind: 'api'; code: string; message: string | undefined }
+  | { kind: 'api'; code: string; messages: string[] }
   | { kind: 'unknown' };
 
 interface Summary {
   created: number;
+  /** Certificates that an earlier import of the same rows had already created. */
+  existing: number;
+  /** E-mails of the newly created certificates. */
   emails: number;
   from: string | undefined;
   to: string | undefined;
@@ -169,7 +197,10 @@ export default function ImportWizardPage() {
   const [totalToSend, setTotalToSend] = useState(0);
 
   const doneChunks = useRef(0);
-  const totals = useRef({ created: 0, emails: 0, from: '', to: '' });
+  const totals = useRef(EMPTY_TOTALS);
+  // Chunks this import sent without learning the outcome. If the retry is answered from the stored
+  // response, it was this import that created the certificates, not an earlier one.
+  const unconfirmed = useRef<Set<number>>(new Set());
   const startedAt = useRef<Date | null>(null);
   const abort = useRef<AbortController | null>(null);
   const running = useRef(false);
@@ -228,7 +259,7 @@ export default function ImportWizardPage() {
   }
 
   const issueText = (issue: RowIssue): string => {
-    if (issue.serverMessage !== undefined) return issue.serverMessage;
+    if (issue.serverMessage !== undefined) return serverMessage(t, issue.serverMessage);
     const max = issue.max ?? 0;
     switch (issue.code) {
       case 'required':
@@ -397,19 +428,27 @@ export default function ImportWizardPage() {
           : c,
       ),
     );
+    if (update.phase === 'retrying') unconfirmed.current.add(update.index);
     if (update.phase !== 'done' || !update.result) return;
     const chunk = plan.get(update.index);
     if (!chunk) return;
     doneChunks.current += 1;
-    totals.current.created += update.result.created;
-    totals.current.emails += update.result.items.filter((i) => i.hasEmail).length;
+    const next = { ...totals.current };
+    if (update.result.replayed && !unconfirmed.current.has(update.index)) {
+      next.existing += update.result.created;
+    } else {
+      next.created += update.result.created;
+      next.emails += update.result.items.filter((i) => i.hasEmail).length;
+    }
     for (const { item } of chunk.rows) {
       // Rows without a date are issued at the server's "now", about the import start.
-      const day = (item.issuedAt ?? startedAt.current?.toISOString() ?? '').slice(0, 10);
-      if (day === '') continue;
-      if (totals.current.from === '' || day < totals.current.from) totals.current.from = day;
-      if (totals.current.to === '' || day > totals.current.to) totals.current.to = day;
+      const issuedAt = item.issuedAt ?? startedAt.current;
+      if (!issuedAt) continue;
+      const day = calendarDay(new Date(issuedAt));
+      if (next.from === '' || day < next.from) next.from = day;
+      if (next.to === '' || day > next.to) next.to = day;
     }
+    totals.current = next;
     setSent((prev) => {
       const next = new Set(prev);
       for (const r of chunk.rows) next.add(r.rowNumber);
@@ -420,6 +459,7 @@ export default function ImportWizardPage() {
 
   function mapFailure(error: ApiError | undefined, chunk: PlannedChunk<SendRow>) {
     const uncertain = !error || error.status === 0 || error.status >= 500 || error.status === 409;
+    if (uncertain) unconfirmed.current.add(chunk.index);
     setPinned(uncertain ? new Set(chunk.rows.map((r) => r.rowNumber)) : new Set());
     if (!error) {
       setFailure({ kind: 'unknown' });
@@ -447,13 +487,14 @@ export default function ImportWizardPage() {
     setFailure({
       kind: 'api',
       code: error.code,
-      message: error.details?.map((d) => d.message).join(' '),
+      messages: (error.details ?? []).map((d) => d.message),
     });
   }
 
   function finish() {
     setSummary({
       created: totals.current.created,
+      existing: totals.current.existing,
       emails: totals.current.emails,
       from: totals.current.from || undefined,
       to: totals.current.to || undefined,
@@ -476,7 +517,7 @@ export default function ImportWizardPage() {
     running.current = true;
     try {
       const now = (startedAt.current ??= new Date());
-      const today = localDay(now);
+      const today = calendarDay(now);
       const pending: SendRow[] = views
         .filter((v) => v.status === 'valid' && rowIssues(v.row, commonSubject !== '').length === 0)
         .map((v) => ({
@@ -539,7 +580,8 @@ export default function ImportWizardPage() {
 
   function another() {
     doneChunks.current = 0;
-    totals.current = { created: 0, emails: 0, from: '', to: '' };
+    totals.current = EMPTY_TOTALS;
+    unconfirmed.current = new Set();
     startedAt.current = null;
     reset(EMPTY_SELECTION);
     setSummary(null);
@@ -567,7 +609,12 @@ export default function ImportWizardPage() {
 
   return (
     <section aria-labelledby="page-title" className="flex max-w-6xl flex-col gap-4">
-      <h1 id="page-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold">
+      <h1
+        id="page-title"
+        ref={heading}
+        tabIndex={-1}
+        className="scroll-mt-20 text-2xl font-semibold outline-none"
+      >
         {t('certificates.importWizard.title')}
       </h1>
       <ol aria-label={t('certificates.importWizard.steps.label')} className="flex flex-wrap gap-2">
@@ -575,7 +622,7 @@ export default function ImportWizardPage() {
           <li
             key={label}
             aria-current={i === current ? 'step' : undefined}
-            className={`rounded-full border px-3 py-1 text-sm font-medium ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${
               i === current
                 ? 'border-primary bg-primary-soft text-primary'
                 : i < current
@@ -583,6 +630,7 @@ export default function ImportWizardPage() {
                   : 'border-line text-ink-muted'
             }`}
           >
+            {i < current ? <Check aria-hidden="true" className="size-4" /> : null}
             {t('certificates.importWizard.steps.item', { number: i + 1, label })}
             {i < current ? (
               <span className="sr-only"> ({t('certificates.importWizard.steps.completed')})</span>
@@ -599,7 +647,7 @@ export default function ImportWizardPage() {
               if (!file) setFileError(t('certificates.importWizard.file.required'));
             })(event)
           }
-          className="flex max-w-2xl flex-col gap-4"
+          className="flex max-w-2xl flex-col gap-4 rounded-card border border-line bg-surface p-4 sm:p-6"
         >
           <OrganizationSelect
             label={t('certificates.issueForm.fields.organization')}
@@ -678,12 +726,12 @@ export default function ImportWizardPage() {
             <TemplateLinks language={language} />
           </div>
           {blocking ? (
-            <p role="alert" className="rounded-control bg-danger-soft p-3 font-medium text-danger">
+            <Alert tone="danger" role="alert">
               {blockingText(blocking)}
-            </p>
+            </Alert>
           ) : null}
           <div>
-            <Button type="submit" loading={parsing}>
+            <Button type="submit" icon={ArrowRight} loading={parsing}>
               {t('certificates.importWizard.continue')}
             </Button>
           </div>
@@ -693,11 +741,13 @@ export default function ImportWizardPage() {
       {phase === 'preview' && parsed ? (
         <>
           {parsed.notices.length > 0 ? (
-            <ul className="list-disc rounded-control bg-warning-soft p-3 pl-8 text-ink">
-              {parsed.notices.map((n) => (
-                <li key={`${n.code}-${n.column}`}>{noticeText(n)}</li>
-              ))}
-            </ul>
+            <Alert tone="warning">
+              <ul className="flex flex-col gap-1">
+                {parsed.notices.map((n) => (
+                  <li key={`${n.code}-${n.column}`}>{noticeText(n)}</li>
+                ))}
+              </ul>
+            </Alert>
           ) : null}
           <div
             role="group"
@@ -735,6 +785,7 @@ export default function ImportWizardPage() {
             </label>
             <Button
               variant="secondary"
+              icon={Download}
               disabled={counts.invalid === 0 && serverIssues.size === 0}
               onClick={downloadErrorReport}
             >
@@ -762,14 +813,18 @@ export default function ImportWizardPage() {
               {t('certificates.importWizard.preview.invalidNotSent')}
             </p>
           ) : null}
+          <EmailLimitNote emails={counts.withEmail} language={language} />
           <div className="flex flex-wrap gap-2">
             {!hasProgress ? (
-              <Button variant="secondary" onClick={() => setPhase('select')}>
+              <Button variant="secondary" icon={ArrowLeft} onClick={() => setPhase('select')}>
                 {t('certificates.importWizard.back')}
               </Button>
             ) : null}
-            <Button onClick={() => void start()}>
-              {t('certificates.importWizard.start', { n: counts.toSend })}
+            <Button icon={FileUp} onClick={() => void start()}>
+              {t('certificates.importWizard.start', {
+                count: counts.toSend,
+                formatted: formatNumber(counts.toSend, language),
+              })}
             </Button>
           </div>
         </>
@@ -820,10 +875,10 @@ function TemplateLinks({ language }: { language: Language }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-ink-muted">{t('certificates.importWizard.template.intro')}</span>
-      <Button variant="ghost" onClick={() => void get('xlsx')}>
+      <Button variant="ghost" icon={Download} onClick={() => void get('xlsx')}>
         {t('certificates.importWizard.template.xlsx')}
       </Button>
-      <Button variant="ghost" onClick={() => void get('csv')}>
+      <Button variant="ghost" icon={Download} onClick={() => void get('csv')}>
         {t('certificates.importWizard.template.csv')}
       </Button>
     </div>
@@ -888,7 +943,10 @@ function SubmitPanel({
       >
         <p className="font-medium">
           {failure.kind === 'invalid'
-            ? t('certificates.importWizard.failure.invalid', { n: flagged.length })
+            ? t('certificates.importWizard.failure.invalid', {
+                count: flagged.length,
+                formatted: formatNumber(flagged.length, language),
+              })
             : failure.kind === 'api'
               ? errorMessage(t, failure.code)
               : t('certificates.importWizard.failure.unknown')}
@@ -896,12 +954,16 @@ function SubmitPanel({
         {failure.kind === 'invalid' && failure.general.length > 0 ? (
           <ul className="list-disc pl-5 font-normal">
             {failure.general.map((m) => (
-              <li key={m}>{m}</li>
+              <li key={m}>{serverMessage(t, m)}</li>
             ))}
           </ul>
         ) : null}
-        {failure.kind === 'api' && failure.message ? (
-          <p className="font-normal">{failure.message}</p>
+        {failure.kind === 'api' && failure.messages.length > 0 ? (
+          <ul className="list-disc pl-5 font-normal">
+            {failure.messages.map((m, index) => (
+              <li key={`${m}-${String(index)}`}>{serverMessage(t, m)}</li>
+            ))}
+          </ul>
         ) : null}
         {pinnedCount > 0 ? (
           <p className="font-normal">{t('certificates.importWizard.failure.pinned')}</p>
@@ -937,11 +999,13 @@ function SubmitPanel({
           </ul>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <Button onClick={onResume}>{t('certificates.importWizard.failure.resume')}</Button>
-          <Button variant="secondary" onClick={onBack}>
+          <Button icon={RotateCw} onClick={onResume}>
+            {t('certificates.importWizard.failure.resume')}
+          </Button>
+          <Button variant="secondary" icon={ArrowLeft} onClick={onBack}>
             {t('certificates.importWizard.failure.backToPreview')}
           </Button>
-          <Button variant="secondary" onClick={onReport}>
+          <Button variant="secondary" icon={Download} onClick={onReport}>
             {t('certificates.importWizard.preview.downloadReport')}
           </Button>
         </div>
@@ -960,7 +1024,7 @@ function SubmitPanel({
           done: formatNumber(doneRows, language),
           total: formatNumber(total, language),
         })}
-        className="h-3 w-full overflow-hidden rounded-full bg-surface-muted"
+        className="h-3 w-full overflow-hidden rounded-full bg-line"
       >
         <div
           className="h-full bg-primary transition-[width]"
@@ -980,7 +1044,8 @@ function SubmitPanel({
       </p>
       <ol className="flex flex-col gap-1">
         {chunks.map((c) => (
-          <li key={c.index} className="flex flex-wrap gap-2">
+          <li key={c.index} className="flex flex-wrap items-center gap-2">
+            <ChunkIcon phase={c.phase} />
             <span className="font-medium">
               {t('certificates.importWizard.progress.chunk', {
                 number: c.index + 1,
@@ -1016,29 +1081,71 @@ function SummaryPanel({
   if (summary.to) query.set('issuedTo', summary.to);
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <p role="status" className="rounded-control bg-success-soft p-3 font-medium text-ink">
-        {t('certificates.importWizard.summary.created', {
-          n: summary.created,
-          formatted: formatNumber(summary.created, language),
-        })}
-      </p>
-      <p>
-        {t('certificates.importWizard.summary.emails', {
-          n: summary.emails,
-          formatted: formatNumber(summary.emails, language),
-        })}
-      </p>
+      <Alert tone={summary.created > 0 ? 'success' : 'info'} role="status">
+        <p className="font-medium">
+          {t('certificates.importWizard.summary.created', {
+            formatted: formatNumber(summary.created, language),
+          })}
+        </p>
+        {summary.existing > 0 ? (
+          <p>
+            {t('certificates.importWizard.summary.existing', {
+              formatted: formatNumber(summary.existing, language),
+            })}
+          </p>
+        ) : null}
+        <p>
+          {t('certificates.importWizard.summary.emails', {
+            formatted: formatNumber(summary.emails, language),
+          })}
+        </p>
+      </Alert>
+      <EmailLimitNote emails={summary.emails} language={language} />
       <div className="flex flex-wrap gap-2">
-        <Link
-          to={`/admin/certificates?${query.toString()}`}
-          className="inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-4 py-2 text-base font-medium text-white hover:bg-primary-hover"
-        >
+        <Link to={`/admin/certificates?${query.toString()}`} className={buttonClass()}>
+          <List aria-hidden="true" className="size-5 shrink-0" />
           {t('certificates.importWizard.summary.viewList')}
         </Link>
-        <Button variant="secondary" onClick={onAnother}>
+        <Button variant="secondary" icon={FileUp} onClick={onAnother}>
           {t('certificates.importWizard.summary.another')}
         </Button>
       </div>
     </div>
+  );
+}
+
+function ChunkIcon({ phase }: { phase: ChunkView['phase'] }) {
+  if (phase === 'done')
+    return <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-success" />;
+  if (phase === 'failed')
+    return <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-danger" />;
+  if (phase === 'pending')
+    return <Clock aria-hidden="true" className="size-5 shrink-0 text-ink-muted" />;
+  return <Spinner />;
+}
+
+/**
+ * Says how long the e-mails of an import take when there are more than the providers may send in
+ * one day: the rest waits for the following days, and what is left after `maxDays` fails.
+ */
+function EmailLimitNote({ emails, language }: { emails: number; language: Language }) {
+  const { t } = useTranslation('admin');
+  const limits = useContext(AdminSessionContext)?.emailSending;
+  if (!limits || emails <= limits.dailyCap) return null;
+  const { dailyCap, maxDays } = limits;
+  const days = Math.ceil(emails / dailyCap);
+  const values = {
+    cap: formatNumber(dailyCap, language),
+    max: formatNumber(dailyCap * maxDays, language),
+    days: Math.min(days, maxDays),
+  };
+  return (
+    <Alert tone="warning">
+      <p>
+        {days <= maxDays
+          ? t('certificates.importWizard.emailLimit.spread', values)
+          : t('certificates.importWizard.emailLimit.exceeded', values)}
+      </p>
+    </Alert>
   );
 }

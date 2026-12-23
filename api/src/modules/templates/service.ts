@@ -25,7 +25,7 @@ import {
 import { SCHEMA_VERSION } from '../../shared/schema-version.js';
 import type { AssetsLogger } from './assets.js';
 import type { TemplateConfig } from './config.js';
-import { NO_CERTIFICATES, type TemplateCertificateCounter } from './certificate-counter.js';
+import type { TemplateCertificateCounter } from './certificate-counter.js';
 import { buildTemplateReference } from './reference.js';
 import {
   TEMPLATES_BUCKET,
@@ -131,9 +131,18 @@ export interface TemplateService {
   getDetail(reference: string): Promise<TemplateDetail>;
 }
 
+const LAYOUT_HINT =
+  'background.svg, fonts/<name>.ttf, fonts/LICENSE*.txt, fonts/OFL*.txt or assets/<name>.png|jpg|jpeg';
+
 const FILE_RULES: readonly { pattern: RegExp; contentType: (path: string) => string }[] = [
   { pattern: /^background\.svg$/, contentType: () => 'image/svg+xml' },
   { pattern: /^fonts\/[^/]+\.ttf$/, contentType: () => 'font/ttf' },
+  // Font licences require their text to travel with the font, so it is stored with the package.
+  // Mirrored by `LAYOUT` in web/src/admin/templates/package.ts.
+  {
+    pattern: /^fonts\/(?:LICEN[CS]E|OFL)(?:[._-][^/]+)?\.txt$/,
+    contentType: () => 'text/plain; charset=utf-8',
+  },
   {
     pattern: /^assets\/[^/]+\.(?:png|jpe?g)$/,
     contentType: (path) => (path.endsWith('.png') ? 'image/png' : 'image/jpeg'),
@@ -142,9 +151,7 @@ const FILE_RULES: readonly { pattern: RegExp; contentType: (path: string) => str
 
 /** Why `path` cannot be stored in a template package, or `undefined` when it can. */
 export function packageLayoutProblem(path: string): string | undefined {
-  return FILE_RULES.some((r) => r.pattern.test(path))
-    ? undefined
-    : 'Must be background.svg, fonts/<name>.ttf or assets/<name>.png|jpg|jpeg';
+  return FILE_RULES.some((r) => r.pattern.test(path)) ? undefined : `Must be ${LAYOUT_HINT}`;
 }
 
 function putOptions(path: string): PutOptions {
@@ -153,7 +160,7 @@ function putOptions(path: string): PutOptions {
     throw new ValidationError('Unsupported package file', [
       {
         path: 'files',
-        message: `"${path}" must be background.svg, fonts/<name>.ttf or assets/<name>.png|jpg|jpeg`,
+        message: `"${path}" must be ${LAYOUT_HINT}`,
       },
     ]);
   }
@@ -166,7 +173,7 @@ export class DefaultTemplateService implements TemplateService {
     private readonly repository: TemplateRepository,
     private readonly storage: StorageGateway,
     private readonly clock: Clock,
-    private readonly certificateCounter: TemplateCertificateCounter = NO_CERTIFICATES,
+    private readonly certificateCounter: TemplateCertificateCounter,
     private readonly logger?: AssetsLogger,
   ) {}
 

@@ -197,7 +197,7 @@ export function ImportPreviewTable({
       tabIndex={0}
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       style={{ maxHeight: VIEWPORT_HEIGHT }}
-      className="max-w-full overflow-auto rounded-card border border-line bg-surface"
+      className="relative max-w-full overflow-auto rounded-card border border-line bg-surface"
     >
       <table
         className="w-full min-w-max border-collapse text-left text-sm"

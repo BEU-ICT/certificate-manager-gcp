@@ -1,10 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { Spinner, ToastProvider } from '@/components';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { PlaceholderPage } from './PlaceholderPage';
 import { useAdminSession } from './session-context';
 
 // Dev-only component gallery. `import.meta.env.DEV` is replaced by `false` in production builds, so
@@ -21,8 +20,6 @@ const CertificatesPage = lazy(() => import('./certificates/CertificatesPage'));
 const CertificateDetailPage = lazy(() => import('./certificates/CertificateDetailPage'));
 const IssueCertificatePage = lazy(() => import('./certificates/IssueCertificatePage'));
 const ImportWizardPage = lazy(() => import('./certificates/import/ImportWizardPage'));
-
-const sections = [{ path: 'import', titleKey: 'layout.nav.import' }] as const;
 
 function AdminShell() {
   const session = useAdminSession();
@@ -124,9 +121,8 @@ export default function AdminRoutes() {
               </Suspense>
             }
           />
-          {sections.map((s) => (
-            <Route key={s.path} path={s.path} element={<PlaceholderPage titleKey={s.titleKey} />} />
-          ))}
+          {/* The former address of the import page. */}
+          <Route path="import" element={<Navigate to="/admin/certificates/import" replace />} />
           {ComponentsShowcase ? (
             <Route
               path="_components"

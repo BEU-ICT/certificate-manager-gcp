@@ -1,3 +1,5 @@
+import { calendarDay } from '@/lib/calendarDay';
+
 /** Excel serial 1 = 1900-01-01 with the 1900 leap-year bug, so day 0 is 1899-12-30. */
 const EXCEL_EPOCH_UTC = Date.UTC(1899, 11, 30);
 const DAY_MS = 86_400_000;
@@ -46,9 +48,10 @@ export function parseDateText(raw: string): YearMonthDay | undefined {
   return undefined;
 }
 
-/** Calendar day of `now` on the user's clock, so "today" is never rejected as future. */
+/** Calendar day of `now` in Baku, the zone issue dates are shown in. */
 export function localToday(now: Date): YearMonthDay {
-  return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+  const [year = 0, month = 0, day = 0] = calendarDay(now).split('-').map(Number);
+  return { year, month, day };
 }
 
 export function compareDays(a: YearMonthDay, b: YearMonthDay): number {

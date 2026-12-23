@@ -62,7 +62,8 @@ export function useTemplate(reference: string, enabled = true) {
     queryKey: [...TEMPLATES_KEY, 'detail', reference],
     queryFn: ({ signal }) =>
       api().get<TemplateDetail>(`${BASE}/${encodeURIComponent(reference)}`, { signal }),
-    staleTime: STALE_TIME.detail,
+    // The version never changes, but its certificate count does (issuing, importing).
+    staleTime: STALE_TIME.live,
     enabled,
   });
 }

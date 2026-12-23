@@ -147,6 +147,8 @@ export interface Composition {
   readonly services: Services;
   /** The send-email task handler; served by `/internal/tasks/send-email` and the in-process queue. */
   readonly sendEmail: ReturnType<typeof createSendEmailHandler>;
+  /** E-mails the primary and, when active, the fallback provider may send per UTC day. */
+  readonly emailDailyCap: number;
   /** Drains the queue worker and closes adapter connections (graceful shutdown). */
   readonly close: () => Promise<void>;
 }
@@ -248,7 +250,10 @@ export async function compose(
     await queue.close?.();
     await repositories.close?.();
   };
-  return { config, ports, services, sendEmail, close };
+  const emailDailyCap =
+    config.email.dailyCap +
+    (ports.emailFallback && config.email.fallbackProvider ? config.email.fallbackDailyCap : 0);
+  return { config, ports, services, sendEmail, emailDailyCap, close };
 }
 
 export { AdapterError, AdapterRegistry, buildServices };

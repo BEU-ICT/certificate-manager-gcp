@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { cx } from './cx';
@@ -22,15 +23,17 @@ export function Pagination({
 }: PaginationProps) {
   const { t } = useTranslation();
   return (
-    <nav
-      aria-label={t('ui.pagination.label')}
-      className={cx('flex justify-between gap-2', className)}
-    >
-      <Button variant="secondary" disabled={!hasPrevious || loading} onClick={onPrevious}>
-        <span aria-hidden="true">←</span> {t('ui.pagination.previous')}
+    <nav aria-label={t('ui.pagination.label')} className={cx('flex justify-end gap-2', className)}>
+      <Button
+        variant="secondary"
+        icon={ChevronLeft}
+        disabled={!hasPrevious || loading}
+        onClick={onPrevious}
+      >
+        {t('ui.pagination.previous')}
       </Button>
       <Button variant="secondary" disabled={!hasNext || loading} onClick={onNext}>
-        {t('ui.pagination.next')} <span aria-hidden="true">→</span>
+        {t('ui.pagination.next')} <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
       </Button>
     </nav>
   );
