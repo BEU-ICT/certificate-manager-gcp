@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, STALE_TIME, type ApiError } from '@/api';
+import { dayEnd, dayStart } from '@/lib/calendarDay';
 import type { components, operations } from '@/api/schema';
 
 export type CertificateSummary = components['schemas']['AdminCertificateSummary'];
@@ -28,6 +29,18 @@ function filterKey(filters: CertificateFilters) {
   };
 }
 
+/**
+ * The issue-date filters are days in Baku, as the list shows them. The API reads a date-only bound
+ * as a UTC day, so the exact instants are sent; `issuedTo` is exclusive in that form.
+ */
+function filterQuery(filters: CertificateFilters): CertificateFilters {
+  return {
+    ...filters,
+    issuedFrom: filters.issuedFrom && dayStart(filters.issuedFrom),
+    issuedTo: filters.issuedTo && dayEnd(filters.issuedTo),
+  };
+}
+
 /** One page of certificates, newest first; cached for 30 s so Previous/Next reuse loaded pages. */
 export function useCertificateList(
   filters: CertificateFilters,
@@ -42,7 +55,10 @@ export function useCertificateList(
       { ...filterKey(filters), limit, cursor: cursor ?? null },
     ],
     queryFn: ({ signal }) =>
-      api().get<CertificatePage>(BASE, { query: { ...filters, limit, cursor }, signal }),
+      api().get<CertificatePage>(BASE, {
+        query: { ...filterQuery(filters), limit, cursor },
+        signal,
+      }),
     staleTime: STALE_TIME.list,
     placeholderData: keepPreviousData,
     enabled,
@@ -57,7 +73,7 @@ export function useCertificateCount(filters: CertificateFilters, enabled = true)
   return useQuery<CertificateCount, ApiError>({
     queryKey: [...CERTIFICATES_KEY, 'count', filterKey(filters)],
     queryFn: ({ signal }) =>
-      api().get<CertificateCount>(`${BASE}/count`, { query: { ...filters }, signal }),
+      api().get<CertificateCount>(`${BASE}/count`, { query: filterQuery(filters), signal }),
     staleTime: STALE_TIME.list,
     enabled,
   });

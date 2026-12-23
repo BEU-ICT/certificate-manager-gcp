@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { parseCertificateFile } from '@/lib/bulk';
+import { calendarDay } from '@/lib/calendarDay';
+import { formatDate } from '@/lib/format';
 import {
   buildCsv,
   chunkIdempotencyKey,
@@ -6,6 +9,7 @@ import {
   parseItemPath,
   sha256Hex,
   splitChunks,
+  toBulkItem,
   windowRange,
 } from './bulk-core';
 
@@ -73,5 +77,23 @@ describe('windowRange', () => {
     expect(r.after).toBe((5000 - r.end) * 64);
     expect(windowRange({ ...base, count: 5000, scrollTop: 0 }).start).toBe(0);
     expect(windowRange({ ...base, count: 5000, scrollTop: 64 * 5000 }).end).toBe(5000);
+  });
+});
+
+describe('importing a row dated today, after midnight in Baku', () => {
+  // 02:12 on 23 December in Baku, still 22 December in UTC.
+  const now = new Date('2026-12-22T22:12:35.000Z');
+
+  it('accepts the row and issues it on that day; tomorrow is still in the future', async () => {
+    const text = 'Full name,Subject,Date\nToday,Talk,2026-12-23\nTomorrow,Talk,2026-12-24';
+    const outcome = await parseCertificateFile(new File([text], 'in.csv'), { now });
+    if (!outcome.ok) throw new Error(outcome.error.code);
+    const [today, tomorrow] = outcome.rows;
+    if (!today) throw new Error('no row');
+    expect(today.errors).toEqual([]);
+    expect(tomorrow?.errors.map((e) => e.code)).toEqual(['future']);
+    const { issuedAt } = toBulkItem(today, now.toISOString(), calendarDay(now));
+    expect(issuedAt).toBe(now.toISOString());
+    expect(formatDate(issuedAt ?? '', 'az')).toBe('23.12.2026');
   });
 });

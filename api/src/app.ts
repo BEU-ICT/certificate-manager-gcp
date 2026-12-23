@@ -51,6 +51,8 @@ export interface AppDeps {
    * (config.rateLimit.publicPerMin). Without it the public and `/internal` limits are off.
    */
   publicRateLimitPerMin?: number;
+  /** E-mails all configured providers together may send per UTC day; shown to administrators. */
+  emailDailyCap?: number;
   /** Metrics flush interval in ms (default 60 000); tests only. */
   rateLimitMetricsIntervalMs?: number;
   /** Bases for public PDF links (config.publicBaseUrl / pdfPublicBaseUrl); defaults to the local-dev values. */
@@ -69,6 +71,8 @@ const MAX_PARAM_LENGTH = 128;
 const MAX_HEADER_BYTES = 16 * 1024;
 const REQUEST_TIMEOUT_MS = 55_000;
 const KEEP_ALIVE_TIMEOUT_MS = 65_000;
+/** Same as the default of EMAIL_DAILY_CAP. */
+const DEFAULT_EMAIL_DAILY_CAP = 300;
 const DEFAULT_PUBLIC_URLS: PublicUrls = {
   publicBaseUrl: 'http://localhost:5173',
   pdfPublicBaseUrl: 'http://localhost:8080',
@@ -128,7 +132,11 @@ export function buildApp(deps: AppDeps = {}): FastifyInstance {
   });
 
   void app.register(healthRoutes);
-  adminMeRoutes(app, deps.flags ?? createFeatureFlags(parseFlags({}, true).flags));
+  adminMeRoutes(
+    app,
+    deps.flags ?? createFeatureFlags(parseFlags({}, true).flags),
+    deps.emailDailyCap ?? DEFAULT_EMAIL_DAILY_CAP,
+  );
   const services = deps.services ?? (deps.ports ? buildServices(deps.ports) : undefined);
   if (services) {
     adminOrganizationRoutes(app, services);

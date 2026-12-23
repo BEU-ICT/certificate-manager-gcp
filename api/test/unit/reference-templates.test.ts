@@ -11,6 +11,7 @@ import {
 import {
   FORMAT_NAMES,
   KNOWN_FORMATS,
+  checkTemplateUpload,
   parseTemplateConfig,
   validateTemplatePackage,
   type LoadedTemplate,
@@ -95,6 +96,15 @@ describe('reference template packages', () => {
         expect(result.errors).toEqual([]);
         // The only tolerated finding is the licence file, which no config key can reference.
         expect(result.warnings.map((w) => `${w.code} ${w.file ?? w.path}`)).toEqual([
+          'UNREFERENCED_FILE fonts/LICENSE.txt',
+        ]);
+      });
+
+      it('is accepted by the upload checks with its licence file', () => {
+        const { files } = load(name);
+        const raw: unknown = JSON.parse((files.get('config.json') as Buffer).toString('utf8'));
+        files.delete('config.json');
+        expect(checkTemplateUpload(raw, files).warnings.map((w) => `${w.code} ${w.path}`)).toEqual([
           'UNREFERENCED_FILE fonts/LICENSE.txt',
         ]);
       });

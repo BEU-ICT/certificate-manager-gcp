@@ -1,15 +1,10 @@
 import type { Language } from '@/i18n/language';
+import { formatNumber } from '@/lib/format';
 
 /** File size in B / kB / MB for the active locale. */
 export function formatBytes(bytes: number, language: Language): string {
-  const nf = (unit: string, value: number) =>
-    new Intl.NumberFormat(language, {
-      style: 'unit',
-      unit,
-      unitDisplay: 'short',
-      maximumFractionDigits: 1,
-    }).format(value);
-  if (bytes < 1024) return nf('byte', bytes);
-  if (bytes < 1024 * 1024) return nf('kilobyte', bytes / 1024);
-  return nf('megabyte', bytes / (1024 * 1024));
+  const num = (value: number) => formatNumber(value, language, { maximumFractionDigits: 1 });
+  if (bytes < 1024) return `${num(bytes)} ${language === 'az' ? 'bayt' : 'byte'}`;
+  if (bytes < 1024 * 1024) return `${num(bytes / 1024)} kB`;
+  return `${num(bytes / (1024 * 1024))} MB`;
 }

@@ -154,10 +154,13 @@ describe('CertificatesPage', () => {
     await waitFor(() => {
       const last = seen[seen.length - 1];
       expect(last?.get('eventId')).toBe('e1');
-      expect(last?.get('issuedTo')).toBe('2026-02-01');
+      // Whole days in Baku; the upper bound is exclusive.
+      expect(last?.get('issuedFrom')).toBe('2025-12-31T20:00:00.000Z');
+      expect(last?.get('issuedTo')).toBe('2026-02-01T20:00:00.000Z');
       expect(last?.get('limit')).toBe('25');
     });
     expect(counts[counts.length - 1]?.get('status')).toBe('revoked');
+    expect(counts[counts.length - 1]?.get('issuedTo')).toBe('2026-02-01T20:00:00.000Z');
     expect(counts[counts.length - 1]?.has('limit')).toBe(false);
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));

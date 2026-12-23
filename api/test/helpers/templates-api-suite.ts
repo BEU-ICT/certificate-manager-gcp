@@ -8,6 +8,7 @@ import { buildApp } from '../../src/app.js';
 import type { TemplateConfig } from '../../src/modules/templates/index.js';
 import { buildServices } from '../../src/services.js';
 import { forEachAdminRoute } from '../../src/testing/admin-routes.js';
+import { sampleCertificate } from '../../src/testing/contracts/index.js';
 import { fakeToken, type Fakes } from '../../src/testing/fakes/index.js';
 import type { Services } from '../../src/wiring.js';
 
@@ -28,14 +29,10 @@ export function describeTemplatesApi(name: string, makePorts: () => Promise<Fake
   });
 
   const admin = { authorization: `Bearer ${fakeToken('admin-1', 'admin')}` };
-  const counts = new Map<string, number>();
 
   async function setup() {
-    counts.clear();
     const fakes = await makePorts();
-    const services: Services = buildServices(fakes, {
-      countByTemplate: (reference) => Promise.resolve(counts.get(reference) ?? 0),
-    });
+    const services: Services = buildServices(fakes);
     app = buildApp({ ports: fakes, services });
     const advance = () => (fakes.clock as { advance?: (ms: number) => void }).advance?.(1000);
     const org = await services.organizations.create({ name: 'Acme', slug: 'acme' });
@@ -139,17 +136,26 @@ export function describeTemplatesApi(name: string, makePorts: () => Promise<Fake
     });
 
     it('detail: config, files from storage, isLatest and certificateCount', async () => {
-      const { org, event, publish } = await setup();
+      const { fakes, org, event, publish } = await setup();
       const e = await event(org.id, 'devfest');
       const v0 = await publish(org, e, 'attendance');
       const v1 = await publish(org, e, 'attendance');
-      counts.set(v0.reference, 4);
+      for (const status of ['active', 'active', 'revoked'] as const) {
+        await fakes.certificates.create(
+          sampleCertificate({
+            organizationId: org.id,
+            eventId: e.id,
+            templateId: v0.reference,
+            status,
+          }),
+        );
+      }
       const old = (await get(`/templates/${v0.reference}`)).json();
       expect(old).toMatchObject({
         reference: v0.reference,
         version: 0,
         isLatest: false,
-        certificateCount: 4,
+        certificateCount: 3,
         config,
       });
       expect(old.files).toEqual([

@@ -1,4 +1,5 @@
 import { useId, useState, type DragEvent } from 'react';
+import { FileCheck, UploadCloud } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cx } from './cx';
 
@@ -84,10 +85,13 @@ export function FileDropzone({
         className={cx(
           'flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-card border-2 border-dashed p-4 text-center',
           'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
-          dragging ? 'border-primary bg-primary-soft' : 'border-line bg-surface-muted',
+          dragging
+            ? 'border-primary bg-primary-soft'
+            : 'border-line bg-surface-muted hover:border-primary',
           disabled && 'cursor-not-allowed opacity-60',
         )}
       >
+        <UploadCloud aria-hidden="true" className="size-8 text-primary" />
         <span className="text-base font-medium text-ink">{label}</span>
         <span className="text-sm text-ink-muted">{t('ui.dropzone.prompt')}</span>
         <input
@@ -106,8 +110,11 @@ export function FileDropzone({
         />
       </label>
       {names.length > 0 ? (
-        <p className="mt-2 text-sm text-ink">
-          {t('ui.dropzone.selected')}: {names.join(', ')}
+        <p className="mt-2 flex items-start gap-1.5 text-sm text-ink">
+          <FileCheck aria-hidden="true" className="size-5 shrink-0 text-success" />
+          <span className="min-w-0 break-all">
+            {t('ui.dropzone.selected')}: {names.join(', ')}
+          </span>
         </p>
       ) : null}
       {messages.length > 0 ? (

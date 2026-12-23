@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { I18nextProvider } from 'react-i18next';
@@ -7,10 +7,12 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-do
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ToastProvider } from '@/components';
 import i18n from '@/i18n';
+import { calendarDay } from '@/lib/calendarDay';
 import { expectNoA11yViolations } from '@/test/axe';
 import { createTestQueryClient } from '@/test/render';
 import { server, setupMswServer } from '@/test/server';
 import { runnerTuning } from './bulk-runner';
+import { AdminSessionContext, type AdminSession } from '../../session-context';
 import ImportWizardPage from './ImportWizardPage';
 
 setupMswServer();
@@ -124,7 +126,16 @@ function Location() {
   return <div data-testid="loc">{loc.pathname + loc.search}</div>;
 }
 
-function renderPage() {
+function renderPage(emailSending?: AdminSession['emailSending']) {
+  const session: AdminSession | null = emailSending
+    ? {
+        uid: 'a1',
+        email: 'a1@example.org',
+        features: { bulkIssuance: true, publicPdfGeneration: true },
+        emailSending,
+        signOut: () => Promise.resolve(),
+      }
+    : null;
   const router = createMemoryRouter(
     [
       { path: '/admin/certificates/import', element: <ImportWizardPage /> },
@@ -137,7 +148,9 @@ function renderPage() {
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={createTestQueryClient()}>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <AdminSessionContext value={session}>
+            <RouterProvider router={router} />
+          </AdminSessionContext>
         </ToastProvider>
       </QueryClientProvider>
     </I18nextProvider>,
@@ -166,10 +179,10 @@ async function toPreview(user: User, text: string, subject = 'Attended DevFest')
     new File([text], 'people.csv', { type: 'text/csv', lastModified: 1_700_000_000_000 }),
   );
   await user.click(screen.getByRole('button', { name: 'Continue to preview' }));
-  await screen.findByRole('button', { name: /^Import \d+ certificates$/ });
+  await screen.findByRole('button', { name: /^Import [\d,]+ certificates?$/ });
 }
 
-const startButton = () => screen.getByRole('button', { name: /^Import \d+ certificates$/ });
+const startButton = () => screen.getByRole('button', { name: /^Import [\d,]+ certificates?$/ });
 
 describe('ImportWizardPage', () => {
   it('imports 1200 rows as chunks of 500, 500 and 200 with distinct idempotency keys', async () => {
@@ -179,7 +192,7 @@ describe('ImportWizardPage', () => {
     const { container } = renderPage();
     await toPreview(user, csv(1200));
 
-    expect(screen.getByRole('button', { name: 'Import 1200 certificates' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import 1,200 certificates' })).toBeInTheDocument();
     const counts = screen.getByRole('group', { name: 'Summary of the file' });
     expect(within(counts).getAllByText('1,200').length).toBeGreaterThanOrEqual(3);
     // Virtualised: far fewer rows in the DOM than in the file.
@@ -245,7 +258,7 @@ describe('ImportWizardPage', () => {
         ? errorBody(422, 'BULK_INVALID', [
             {
               path: 'items[17].ownerName',
-              message: 'Name does not fit',
+              message: 'Text needs 3 lines at the minimum size 14 pt but the field allows 2',
               code: 'TEXT_DOES_NOT_FIT',
             },
           ])
@@ -257,7 +270,11 @@ describe('ImportWizardPage', () => {
     await user.click(startButton());
     // Chunk 2 starts at sheet row 502; item 17 is row 502 + 17 = 519.
     const exclude = await screen.findByRole('checkbox', { name: /Exclude row 519 \(Person 518\)/ });
-    expect(screen.getByText(/Name does not fit/)).toBeInTheDocument();
+    expect(screen.getByText(/Text needs 3 lines/)).toBeInTheDocument();
+    await act(() => i18n.changeLanguage('az'));
+    expect(screen.getByText(/Mətn ən kiçik ölçüdə \(14 pt\) 3 sətir tutur/)).toBeInTheDocument();
+    expect(screen.queryByText(/Text needs/)).not.toBeInTheDocument();
+    await act(() => i18n.changeLanguage('en'));
     await user.click(exclude);
     await user.click(screen.getByRole('button', { name: 'Resume import' }));
     expect(await screen.findByText(/Created certificates: 599/)).toBeInTheDocument();
@@ -314,7 +331,41 @@ describe('ImportWizardPage', () => {
     renderPage();
     await toPreview(user, csv(3));
     await user.click(startButton());
-    await screen.findByText(/Created certificates: 3/);
+    expect(await screen.findByText('Created certificates: 0')).toBeInTheDocument();
+    expect(screen.getByText(/Already created by an earlier import.*: 3/)).toBeInTheDocument();
+    expect(screen.getByText('E-mails queued: 0')).toBeInTheDocument();
+  });
+
+  it('counts a chunk as created when only its answer was lost', async () => {
+    lookups();
+    bulk((post, call) =>
+      call === 1 ? HttpResponse.error() : created(post, { 'Idempotent-Replayed': 'true' }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await toPreview(user, csv(3));
+    await user.click(startButton());
+    expect(await screen.findByText('Created certificates: 3')).toBeInTheDocument();
+    expect(screen.getByText('E-mails queued: 3')).toBeInTheDocument();
+    expect(screen.queryByText(/earlier import/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [2, null],
+    [3, /at least 2 days/],
+    [9, /About 8 e-mails of this import can be sent/],
+  ])('tells how the daily e-mail limit affects %i e-mails', async (rows, note) => {
+    lookups();
+    bulk();
+    const user = userEvent.setup();
+    renderPage({ dailyCap: 2, maxDays: 4 });
+    await toPreview(user, csv(rows));
+    if (note) expect(screen.getByText(note)).toBeInTheDocument();
+    else expect(screen.queryByText(/e-mails are sent per day/)).not.toBeInTheDocument();
+    await user.click(startButton());
+    await screen.findByText(`Created certificates: ${String(rows)}`);
+    if (note) expect(screen.getByText(note)).toBeInTheDocument();
+    else expect(screen.queryByText(/e-mails are sent per day/)).not.toBeInTheDocument();
   });
 
   it('shows the replayed state while a chunk of a longer import finishes', async () => {
@@ -396,7 +447,7 @@ describe('ImportWizardPage', () => {
     await toPreview(user, 'Full name,Email\nAnna,a@example.com');
     await user.click(startButton());
     const link = await screen.findByRole('link', { name: 'View imported certificates' });
-    const day = new Date().toISOString().slice(0, 10);
+    const day = calendarDay();
     expect(link.getAttribute('href')).toContain(`issuedFrom=${day}&issuedTo=${day}`);
   });
 

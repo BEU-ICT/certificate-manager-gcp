@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type FieldError } from 'react-hook-form';
+import { Award, Copy, ExternalLink, Eye, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { isApiError, type ApiError } from '@/api';
-import { Button, DatePicker, Select, TextField, useToast } from '@/components';
+import { Alert, Button, buttonClass, DatePicker, Select, TextField, useToast } from '@/components';
 import { errorMessage } from '@/i18n/errors';
 import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
 import {
@@ -14,8 +15,10 @@ import {
   SUBJECT_MAX,
 } from '@/lib/certificateContent';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
+import { calendarDay } from '@/lib/calendarDay';
 import { formatDate } from '@/lib/format';
 import { OrganizationSelect } from '../events/OrganizationSelect';
+import { serverMessage } from '../server-messages';
 import { EventSelect } from '../templates/EventSelect';
 import type { CertificateDetail } from './api';
 import { useIssueCertificate, useTemplateOptions, type IssueCertificateBody } from './issue-api';
@@ -23,7 +26,6 @@ import {
   attemptSignature,
   defaultValues,
   issueSchema,
-  localDay,
   toRequestBody,
   type IssueFormValues,
 } from './issue-form';
@@ -90,19 +92,24 @@ function SuccessPanel({
 
   return (
     <section aria-labelledby="page-title" className="flex max-w-2xl flex-col gap-4">
-      <h1 id="page-title" ref={heading} tabIndex={-1} className="text-2xl font-semibold">
+      <h1
+        id="page-title"
+        ref={heading}
+        tabIndex={-1}
+        className="text-2xl font-semibold outline-none"
+      >
         {t('certificates.issueForm.success.title')}
       </h1>
-      <p role="status" className="rounded-control bg-success-soft p-3 text-ink">
+      <Alert tone="success" role="status">
         {t('certificates.issueForm.success.body', { owner: certificate.ownerName })}
-      </p>
+      </Alert>
       <div className="flex flex-col gap-2">
         <span className="font-medium text-ink-muted">{t('certificates.detail.publicLink')}</span>
         <div className="flex flex-wrap items-center gap-2">
           <code aria-label={t('certificates.detail.urlLabel')} className="break-all text-sm">
             {certificate.publicUrl}
           </code>
-          <Button variant="secondary" onClick={() => void copy()}>
+          <Button variant="secondary" icon={Copy} onClick={() => void copy()}>
             {t('certificates.detail.copyUrl')}
           </Button>
         </div>
@@ -112,18 +119,20 @@ function SuccessPanel({
           href={certificate.publicUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 py-2 text-base font-medium text-ink hover:bg-surface-muted"
+          className={buttonClass('secondary')}
         >
+          <ExternalLink aria-hidden="true" className="size-5 shrink-0" />
           {t('certificates.detail.openPublic')}
           <span className="sr-only"> ({t('certificates.detail.newTab')})</span>
         </a>
-        <Button variant="secondary" onClick={onAnother}>
+        <Button variant="secondary" icon={Plus} onClick={onAnother}>
           {t('certificates.issueForm.success.another')}
         </Button>
         <Link
           to={`/admin/certificates/${encodeURIComponent(certificate.id)}`}
-          className="inline-flex min-h-11 items-center justify-center rounded-control border border-transparent bg-primary px-4 py-2 text-base font-medium text-white hover:bg-primary-hover"
+          className={buttonClass()}
         >
+          <Eye aria-hidden="true" className="size-5 shrink-0" />
           {t('certificates.issueForm.success.view')}
         </Link>
       </div>
@@ -280,6 +289,11 @@ export default function IssueCertificatePage() {
 
   if (issued) return <SuccessPanel certificate={issued} onAnother={another} />;
 
+  // Server texts are stored as sent and localized here, so they follow the language switcher.
+  const fieldError = (error: Pick<FieldError, 'type' | 'message'> | undefined) =>
+    error?.message && error.type === 'server' ? serverMessage(t, error.message) : error?.message;
+  const typeError = fieldError(errors.type);
+
   const pending = issue.isPending;
   const owner = codePointLength(normalizeText(values.ownerName ?? ''));
   const subject = codePointLength(normalizeText(values.subject ?? ''));
@@ -293,7 +307,7 @@ export default function IssueCertificatePage() {
         noValidate
         aria-busy={pending || undefined}
         onSubmit={(event) => void handleSubmit(onSubmit)(event)}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4 sm:p-6"
       >
         {failure ? <FailureAlert failure={failure} /> : null}
         <OrganizationSelect
@@ -301,7 +315,7 @@ export default function IssueCertificatePage() {
           placeholder={t('certificates.issueForm.fields.organizationPlaceholder')}
           required
           value={organizationId}
-          error={errors.organizationId?.message}
+          error={fieldError(errors.organizationId)}
           onChange={(value) => setTarget('organizationId', value)}
         />
         <EventSelect
@@ -310,7 +324,7 @@ export default function IssueCertificatePage() {
           required
           organizationId={organizationId}
           value={eventId}
-          error={errors.eventId?.message}
+          error={fieldError(errors.eventId)}
           onChange={(value) => setTarget('eventId', value)}
         />
         <Select
@@ -319,7 +333,7 @@ export default function IssueCertificatePage() {
           required
           value={type}
           options={CERTIFICATE_TYPES.map((x) => ({ value: x, label: certificateTypeLabel(t, x) }))}
-          {...(errors.type?.message ? { error: errors.type.message } : {})}
+          {...(typeError ? { error: typeError } : {})}
           onChange={(event) => setTarget('type', event.target.value)}
         />
         <div className="flex flex-col gap-2">
@@ -356,7 +370,7 @@ export default function IssueCertificatePage() {
           required
           autoComplete="off"
           hint={t('certificates.issueForm.counter', { current: owner, max: OWNER_NAME_MAX })}
-          error={errors.ownerName?.message}
+          error={fieldError(errors.ownerName)}
           {...register('ownerName')}
         />
         <TextField
@@ -364,7 +378,7 @@ export default function IssueCertificatePage() {
           type="email"
           autoComplete="off"
           hint={t('certificates.issueForm.emailHint')}
-          error={errors.email?.message}
+          error={fieldError(errors.email)}
           {...register('email')}
         />
         <TextField
@@ -372,24 +386,26 @@ export default function IssueCertificatePage() {
           required
           autoComplete="off"
           hint={t('certificates.issueForm.counter', { current: subject, max: SUBJECT_MAX })}
-          error={errors.subject?.message}
+          error={fieldError(errors.subject)}
           {...register('subject')}
         />
         <SkillsInput
           label={t('certificates.issueForm.fields.skills')}
           value={skills}
-          error={errors.skills?.message ?? errors.skills?.root?.message}
+          error={
+            fieldError(errors.skills as FieldError | undefined) ?? errors.skills?.root?.message
+          }
           onChange={(next) => setValue('skills', next, { shouldDirty: true })}
         />
         <DatePicker
           label={t('certificates.issueForm.fields.issuedAt')}
           required
-          max={localDay()}
-          error={errors.issuedDate?.message}
+          max={calendarDay()}
+          error={fieldError(errors.issuedDate)}
           {...register('issuedDate')}
         />
         <div>
-          <Button type="submit" loading={pending}>
+          <Button type="submit" icon={Award} loading={pending}>
             {pending ? t('certificates.issueForm.submitting') : t('certificates.issueForm.submit')}
           </Button>
         </div>
@@ -400,32 +416,31 @@ export default function IssueCertificatePage() {
 
 function FailureAlert({ failure }: { failure: Failure }) {
   const { t } = useTranslation(['admin', 'errors']);
-  const box = 'rounded-control bg-danger-soft p-3 font-medium text-danger';
   if (failure.kind === 'fit') {
     return (
-      <div role="alert" className={box}>
+      <Alert tone="danger" role="alert" className="font-medium">
         <p>{t('certificates.issueForm.failure.fit')}</p>
         {failure.messages.length > 0 ? (
           <ul className="mt-1 list-disc pl-5 font-normal">
             {failure.messages.map((m) => (
-              <li key={m}>{m}</li>
+              <li key={m}>{serverMessage(t, m)}</li>
             ))}
           </ul>
         ) : null}
-      </div>
+      </Alert>
     );
   }
   if (failure.kind === 'template') {
     return (
-      <div role="alert" className={box}>
+      <Alert tone="danger" role="alert" className="font-medium">
         <p>{errorMessage(t, failure.code)}</p>
         <p className="font-normal">{t('certificates.issueForm.failure.template')}</p>
-      </div>
+      </Alert>
     );
   }
   if (failure.kind === 'retry') {
     return (
-      <div role="alert" className={box}>
+      <Alert tone="danger" role="alert" className="font-medium">
         <p>
           {errorMessage(
             t,
@@ -441,12 +456,12 @@ function FailureAlert({ failure }: { failure: Failure }) {
             ? t('certificates.issueForm.failure.retryAfter', { seconds: failure.retryAfterSeconds })
             : t('certificates.issueForm.failure.retry')}
         </p>
-      </div>
+      </Alert>
     );
   }
   return (
-    <p role="alert" className={box}>
+    <Alert tone="danger" role="alert" className="font-medium">
       {errorMessage(t, failure.code)}
-    </p>
+    </Alert>
   );
 }

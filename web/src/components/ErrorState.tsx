@@ -1,3 +1,4 @@
+import { RotateCw, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 
@@ -16,6 +17,7 @@ export function ErrorState({ title, message, requestId, onRetry }: ErrorStatePro
       role="alert"
       className="flex flex-col items-center gap-2 rounded-card border border-danger bg-danger-soft px-4 py-10 text-center"
     >
+      <TriangleAlert aria-hidden="true" className="size-9 text-danger" />
       <h2 className="text-lg font-semibold text-danger">{title ?? t('ui.error.title')}</h2>
       {message ? <p className="max-w-md text-base text-ink">{message}</p> : null}
       {requestId ? (
@@ -24,7 +26,7 @@ export function ErrorState({ title, message, requestId, onRetry }: ErrorStatePro
         </p>
       ) : null}
       {onRetry ? (
-        <Button variant="secondary" className="mt-2" onClick={onRetry}>
+        <Button variant="secondary" icon={RotateCw} className="mt-2" onClick={onRetry}>
           {t('ui.error.retry')}
         </Button>
       ) : null}

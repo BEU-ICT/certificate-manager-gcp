@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Copy, Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button, Spinner, useToast } from '@/components';
+import { Button, buttonClass, Spinner, useToast } from '@/components';
 
 const QR_SIZE = 512;
 
@@ -51,7 +52,7 @@ export function PublicLinkCard({ url, fileName }: { url: string; fileName: strin
         <code aria-label={t('certificates.detail.urlLabel')} className="break-all text-sm">
           {url}
         </code>
-        <Button variant="secondary" onClick={() => void copy()}>
+        <Button variant="secondary" icon={Copy} onClick={() => void copy()}>
           {t('certificates.detail.copyUrl')}
         </Button>
       </div>
@@ -65,11 +66,8 @@ export function PublicLinkCard({ url, fileName }: { url: string; fileName: strin
               alt={t('certificates.detail.qrAlt', { url })}
               className="rounded-control border border-line bg-white"
             />
-            <a
-              href={qr}
-              download={fileName}
-              className="inline-flex min-h-11 items-center justify-center rounded-control border border-line bg-surface px-4 py-2 text-base font-medium text-ink hover:bg-surface-muted"
-            >
+            <a href={qr} download={fileName} className={buttonClass('secondary')}>
+              <Download aria-hidden="true" className="size-5 shrink-0" />
               {t('certificates.detail.qrDownload')}
             </a>
           </>
