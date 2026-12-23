@@ -9,6 +9,9 @@ updates:
       # typescript-eslint only supports TypeScript <6.1.0; revisit when it supports 7.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+      # fastify-type-provider-zod and @fastify/swagger need openapi-types ^12; revisit when both accept 13.
+      - dependency-name: openapi-types
+        update-types: [version-update:semver-major]
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
