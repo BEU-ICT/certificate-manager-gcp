@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Award, FileUp, FilterX, Plus, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { isApiError } from '@/api';
 import {
   Button,
@@ -20,6 +20,7 @@ import { errorMessage } from '@/i18n/errors';
 import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
 import { formatDate, formatNumber } from '@/lib/format';
+import { useUrlFilters } from '@/lib/useUrlFilters';
 import { OrganizationSelect } from '../events/OrganizationSelect';
 import { CertificateStatusBadge } from './CertificateStatusBadge';
 import { EmailStatusBadge } from './EmailStatusBadge';
@@ -51,7 +52,7 @@ export default function CertificatesPage() {
   const { t, i18n } = useTranslation(['admin', 'common']);
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const [params, setUrlFilters] = useUrlFilters();
   const organizationId = params.get('organizationId') || undefined;
   const eventId = params.get('eventId') || undefined;
   const typeParam = params.get('type');
@@ -92,30 +93,12 @@ export default function CertificatesPage() {
   const { data } = query;
 
   function setFilters(changes: Record<string, string>) {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value) next.set(key, value);
-          else next.delete(key);
-        }
-        return next;
-      },
-      { replace: true },
-    );
+    setUrlFilters(changes);
     setCursors([undefined]);
   }
 
   function clearFilters() {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        for (const key of FILTER_KEYS) next.delete(key);
-        return next;
-      },
-      { replace: true },
-    );
-    setCursors([undefined]);
+    setFilters(Object.fromEntries(FILTER_KEYS.map((key) => [key, ''])));
   }
 
   const detailPath = (row: CertificateSummary) =>

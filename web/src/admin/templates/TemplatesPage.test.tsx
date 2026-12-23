@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
@@ -178,6 +178,23 @@ describe('TemplatesPage', () => {
       ),
     );
     expect(screen.getByLabelText('Event')).toHaveValue('');
+  });
+
+  it('keeps every filter when several change before the page re-renders', async () => {
+    server.use(
+      ...lookups(),
+      http.get(LIST, () => HttpResponse.json({ items: [TEMPLATE(1, true)], nextCursor: null })),
+    );
+    renderPage();
+    await screen.findByRole('option', { name: 'Acme' });
+    // One `act` holds back the render, so both changes start from the same rendered page.
+    act(() => {
+      fireEvent.change(screen.getByLabelText('Organization'), { target: { value: 'o1' } });
+      fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'thanks' } });
+    });
+    expect(screen.getByTestId('loc')).toHaveTextContent(
+      /^\/admin\/templates\?organizationId=o1&type=thanks$/,
+    );
   });
 
   it('reads filters from the URL and shows the filtered empty state', async () => {

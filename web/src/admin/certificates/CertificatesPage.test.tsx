@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes, useLocation } from 'react-router-dom';
@@ -168,6 +168,40 @@ describe('CertificatesPage', () => {
       expect(screen.getByTestId('loc')).toHaveTextContent(/^\/admin\/certificates$/),
     );
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('keeps every filter when several change before the page re-renders', async () => {
+    const seen: URLSearchParams[] = [];
+    server.use(
+      ...lookups(),
+      count(1),
+      http.get(LIST, ({ request }) => {
+        seen.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ items: [CERT('c1', 'Aysel')], nextCursor: null });
+      }),
+    );
+    renderPage('/admin/certificates?type=thanks');
+    await screen.findByRole('link', { name: 'Aysel' });
+    // One `act` holds back the render, so all changes start from the same rendered page.
+    act(() => {
+      fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'revoked' } });
+      fireEvent.change(screen.getByLabelText('Email status'), { target: { value: 'failed' } });
+      fireEvent.change(screen.getByLabelText('Type'), { target: { value: '' } });
+    });
+    expect(screen.getByTestId('loc')).toHaveTextContent(
+      /^\/admin\/certificates\?status=revoked&emailStatus=failed$/,
+    );
+    await waitFor(() => {
+      const last = seen[seen.length - 1];
+      expect(last?.get('status')).toBe('revoked');
+      expect(last?.get('emailStatus')).toBe('failed');
+    });
+
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+      fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'attendance' } });
+    });
+    expect(screen.getByTestId('loc')).toHaveTextContent(/^\/admin\/certificates\?type=attendance$/);
   });
 
   it('restores filters from the URL', async () => {

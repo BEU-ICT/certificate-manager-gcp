@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FilterX, LayoutTemplate, SearchX, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { isApiError } from '@/api';
 import {
   Badge,
@@ -20,6 +20,7 @@ import { errorMessage } from '@/i18n/errors';
 import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
 import { CERTIFICATE_TYPES, certificateTypeLabel } from '@/lib/certificateTypes';
 import { formatDate } from '@/lib/format';
+import { useUrlFilters } from '@/lib/useUrlFilters';
 import { OrganizationSelect } from '../events/OrganizationSelect';
 import { useTemplateList, type Template } from './api';
 import { CopyButton } from './CopyButton';
@@ -31,7 +32,7 @@ const PAGE_SIZES = [25, 50] as const;
 export default function TemplatesPage() {
   const { t, i18n } = useTranslation(['admin', 'common']);
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : DEFAULT_LANGUAGE;
-  const [params, setParams] = useSearchParams();
+  const [params, setUrlFilters] = useUrlFilters();
   const organizationId = params.get('organizationId') || undefined;
   const eventId = params.get('eventId') || undefined;
   const typeParam = params.get('type');
@@ -50,17 +51,7 @@ export default function TemplatesPage() {
   // An empty page past the first one (its items were removed) keeps the pagination, so the user can step back.
 
   function setFilters(changes: Record<string, string>) {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value) next.set(key, value);
-          else next.delete(key);
-        }
-        return next;
-      },
-      { replace: true },
-    );
+    setUrlFilters(changes);
     setCursors([undefined]);
   }
 
