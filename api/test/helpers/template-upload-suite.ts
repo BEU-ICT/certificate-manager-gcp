@@ -369,12 +369,19 @@ export function describeTemplateUploadApi(
         const gate = new Promise<void>((resolve) => {
           release = resolve;
         });
+        let started: () => void = () => undefined;
+        const handlerStarted = new Promise<void>((resolve) => {
+          started = resolve;
+        });
         const original = services.events.get.bind(services.events);
         services.events.get = async (id) => {
+          started();
           await gate;
           return original(id);
         };
         const pending = upload(good());
+        // The route's timer exists only once the request is being handled.
+        await handlerStarted;
         await vi.advanceTimersByTimeAsync(56_000);
         const res = await pending;
         expect(res.statusCode).toBe(503);

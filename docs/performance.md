@@ -29,7 +29,7 @@ Container run that mimics Cloud Run (512 MiB, one vCPU) from the repository root
 
 ```bash
 docker run --rm --memory=512m --cpus=1 \
-  -v "$PWD":/repo -w /repo node:22 \
+  -v "$PWD":/repo -w /repo node:24 \
   sh -c 'npm ci && npm run bench:render -w @certificate-manager/api'
 ```
 

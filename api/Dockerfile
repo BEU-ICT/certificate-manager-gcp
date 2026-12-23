@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# Node 22 LTS (alpine), pinned by digest.
-ARG NODE_IMAGE=node@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914
+# Node 24 LTS (alpine), pinned by digest.
+ARG NODE_IMAGE=node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 # Runtime base: plain Alpine; only the node binary is copied in, so the image
 # carries no npm, yarn or corepack.
 ARG RUNTIME_IMAGE=alpine@sha256:2e0b81d60597f449baa56dc25d355367869d2dca4cd57e866f1e2b52af3eb55f
