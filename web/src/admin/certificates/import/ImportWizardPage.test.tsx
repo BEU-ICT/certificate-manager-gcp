@@ -439,6 +439,24 @@ describe('ImportWizardPage', () => {
     expect(new Set(posts.map((p) => p.key)).size).toBe(1);
   });
 
+  it('imports rows with an empty date cell and sends them without a date', async () => {
+    lookups();
+    const posts = bulk();
+    const user = userEvent.setup();
+    renderPage();
+    await toPreview(
+      user,
+      csv(2, (n) => (n === 2 ? ['p2@example.com', ''] : [])),
+    );
+    expect(startButton()).toHaveTextContent('Import 2 certificates');
+    await user.click(startButton());
+    await screen.findByRole('link', { name: 'View imported certificates' });
+    expect(posts[0]?.items).toEqual([
+      { ownerName: 'Person 1', email: 'p1@example.com', issuedAt: '2026-01-02T12:00:00.000Z' },
+      { ownerName: 'Person 2', email: 'p2@example.com' },
+    ]);
+  });
+
   it('covers rows without a date in the list link range', async () => {
     lookups();
     bulk();
