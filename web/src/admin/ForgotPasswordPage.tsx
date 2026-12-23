@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { ArrowLeft, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { isAuthError, preloadAuth, sendPasswordReset } from '@/auth';
-import { Button, TextField } from '@/components';
+import { Alert, Button, iconLinkClass, TextField } from '@/components';
 import { errorMessage } from '@/i18n/errors';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
 
 /**
  * Asks for the administrator's email and sends Firebase's reset email. The confirmation is the
@@ -15,11 +17,12 @@ import { errorMessage } from '@/i18n/errors';
  */
 export default function ForgotPasswordPage() {
   const { t } = useTranslation(['admin', 'errors']);
+  useDocumentTitle(t('admin:forgot.title'));
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const failureRef = useRef<HTMLParagraphElement>(null);
-  const confirmationRef = useRef<HTMLParagraphElement>(null);
+  const failureRef = useRef<HTMLDivElement>(null);
+  const confirmationRef = useRef<HTMLDivElement>(null);
   const schema = useMemo(
     () =>
       z.object({
@@ -71,19 +74,15 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className="mx-auto w-full max-w-md rounded-card border border-line bg-surface p-5 sm:my-6 sm:p-8">
       <h1 className="mb-4 text-2xl font-semibold">{t('admin:forgot.title')}</h1>
       {sent ? (
         <div className="flex flex-col gap-4">
-          <p
-            ref={confirmationRef}
-            role="status"
-            tabIndex={-1}
-            className="rounded-control bg-surface-muted p-3 text-ink"
-          >
+          <Alert tone="info" ref={confirmationRef} role="status" tabIndex={-1}>
             {t('admin:forgot.sent')}
-          </p>
-          <Link to="/login" className="self-start text-primary underline">
+          </Alert>
+          <Link to="/login" className={iconLinkClass}>
+            <ArrowLeft aria-hidden="true" className="size-5" />
             {t('admin:forgot.back')}
           </Link>
         </div>
@@ -95,14 +94,9 @@ export default function ForgotPasswordPage() {
         >
           <p className="text-ink-muted">{t('admin:forgot.intro')}</p>
           {failure ? (
-            <p
-              ref={failureRef}
-              role="alert"
-              tabIndex={-1}
-              className="rounded-control bg-danger-soft p-3 font-medium text-danger"
-            >
+            <Alert tone="danger" ref={failureRef} role="alert" tabIndex={-1}>
               {failure}
-            </p>
+            </Alert>
           ) : null}
           <TextField
             label={t('admin:login.email')}
@@ -113,10 +107,11 @@ export default function ForgotPasswordPage() {
             error={errors.email?.message}
             {...register('email')}
           />
-          <Button type="submit" loading={sending}>
+          <Button type="submit" icon={Send} loading={sending}>
             {t('admin:forgot.submit')}
           </Button>
-          <Link to="/login" className="self-start text-primary underline">
+          <Link to="/login" className={iconLinkClass}>
+            <ArrowLeft aria-hidden="true" className="size-5" />
             {t('admin:forgot.back')}
           </Link>
         </form>

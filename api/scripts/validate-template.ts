@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   CONFIG_FILE,
   PACKAGE_LIMITS,
+  packageLayoutProblem,
   parseTemplateConfig,
   validateTemplatePackage,
   type Issue,
@@ -19,6 +20,8 @@ if (dir === undefined || args.some((arg) => arg.startsWith('--') && arg !== '--j
   process.exit(2);
 }
 
+/** Expected raster of the reference packages; the upload form leaves it out, so it is only a warning. */
+const GOLDEN_FILE = 'golden.png';
 const MAX_ENTRIES = 1000;
 const root = path.resolve(dir);
 
@@ -96,6 +99,13 @@ if (errors.length === 0) {
     } else {
       const report = validateTemplatePackage(files, parsed.config);
       errors.push(...report.errors);
+      for (const file of files.keys()) {
+        if (file === CONFIG_FILE || file === GOLDEN_FILE) continue;
+        const problem = packageLayoutProblem(file);
+        if (problem !== undefined) {
+          errors.push({ code: 'FILENAME_UNSUPPORTED', path: file, message: problem });
+        }
+      }
       warnings.push(...report.warnings);
     }
   }

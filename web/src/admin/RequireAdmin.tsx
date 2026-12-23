@@ -91,7 +91,15 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
 
   const session = useMemo<AdminSession | null>(
     () =>
-      me.data ? { email: me.data.email, features: me.data.features, signOut: handleSignOut } : null,
+      me.data
+        ? {
+            uid: me.data.uid,
+            email: me.data.email,
+            features: me.data.features,
+            emailSending: me.data.emailSending,
+            signOut: handleSignOut,
+          }
+        : null,
     [me.data, handleSignOut],
   );
 

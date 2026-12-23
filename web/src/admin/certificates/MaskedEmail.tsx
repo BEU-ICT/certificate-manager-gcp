@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components';
 import { maskEmail } from '@/lib/maskEmail';
@@ -12,7 +13,12 @@ export function MaskedEmail({ email }: { email: string }) {
       <span data-testid="masked-email" className="break-all">
         {revealed ? email : maskEmail(email)}
       </span>
-      <Button variant="secondary" type="button" onClick={() => setRevealed((v) => !v)}>
+      <Button
+        variant="ghost"
+        icon={revealed ? EyeOff : Eye}
+        className="px-2 text-sm"
+        onClick={() => setRevealed((v) => !v)}
+      >
         {revealed
           ? t('certificates.detail.emailReveal.hide')
           : t('certificates.detail.emailReveal.show')}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { RotateCw, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { isApiError } from '@/api';
@@ -13,38 +14,11 @@ import { DownloadButton } from './certificate/DownloadButton';
 import { DEFAULT_RETRY_SECONDS, RateLimited } from './certificate/RateLimited';
 import { StateCard } from './certificate/StateCard';
 
-function StatusIcon({ revoked }: { revoked: boolean }) {
-  return (
-    <svg
-      className="size-7 shrink-0"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {revoked ? (
-        <>
-          <path d="M12 3 2 21h20L12 3Z" />
-          <path d="M12 10v5M12 18h.01" />
-        </>
-      ) : (
-        <>
-          <circle cx="12" cy="12" r="10" />
-          <path d="m8 12 3 3 5-6" />
-        </>
-      )}
-    </svg>
-  );
-}
-
 function CertificateDetails({ certificate }: { certificate: PublicCertificate }) {
   const { t, i18n } = useTranslation(['public', 'common']);
   const language = isLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : 'az';
   const revoked = certificate.status === 'revoked';
+  const StatusIcon = revoked ? TriangleAlert : ShieldCheck;
   const rows: Array<[string, React.ReactNode]> = [
     [t('public:certificate.organization'), certificate.organizationName],
     [t('public:certificate.event'), certificate.eventName],
@@ -72,7 +46,7 @@ function CertificateDetails({ certificate }: { certificate: PublicCertificate })
   ];
 
   return (
-    <article className="space-y-6">
+    <article className="space-y-6 rounded-card border border-line bg-surface p-4 sm:p-8 print:border-0 print:p-0">
       <div
         className={`flex items-center gap-3 rounded-card border px-4 py-3 text-lg font-semibold ${
           revoked
@@ -80,7 +54,7 @@ function CertificateDetails({ certificate }: { certificate: PublicCertificate })
             : 'border-success bg-success-soft text-success'
         }`}
       >
-        <StatusIcon revoked={revoked} />
+        <StatusIcon aria-hidden="true" className="size-7 shrink-0" />
         <p aria-live="polite">
           {revoked ? t('public:certificate.revoked') : t('public:certificate.valid')}
         </p>
@@ -163,6 +137,7 @@ export default function CertificatePage() {
           ) : null}
           <Button
             variant="secondary"
+            icon={RotateCw}
             className="print:hidden"
             loading={query.isFetching}
             onClick={() => void query.refetch()}

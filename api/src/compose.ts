@@ -51,12 +51,20 @@ export const builtinRegistrations: AdapterRegistration[] = [
       (await import('./adapters/firestore/index.js')).createRepositories(ctx),
     ),
   (r) =>
+    r.db.register('postgres', async (ctx) =>
+      (await import('./adapters/postgres/index.js')).createRepositories(ctx),
+    ),
+  (r) =>
     r.storage.register('gcs', async (ctx) =>
       (await import('./adapters/gcs/index.js')).createStorageGateway(ctx),
     ),
   (r) =>
     r.queue.register('bullmq', async (ctx) =>
       (await import('./adapters/bullmq/index.js')).createQueuePorts(ctx),
+    ),
+  (r) =>
+    r.storage.register('s3', async (ctx) =>
+      (await import('./adapters/s3/index.js')).createStorageGateway(ctx),
     ),
   (r) =>
     r.queue.register('cloud-tasks', async (ctx) =>
@@ -139,6 +147,8 @@ export interface Composition {
   readonly services: Services;
   /** The send-email task handler; served by `/internal/tasks/send-email` and the in-process queue. */
   readonly sendEmail: ReturnType<typeof createSendEmailHandler>;
+  /** E-mails the primary and, when active, the fallback provider may send per UTC day. */
+  readonly emailDailyCap: number;
   /** Drains the queue worker and closes adapter connections (graceful shutdown). */
   readonly close: () => Promise<void>;
 }
@@ -238,8 +248,12 @@ export async function compose(
   queue.start?.();
   const close = async (): Promise<void> => {
     await queue.close?.();
+    await repositories.close?.();
   };
-  return { config, ports, services, sendEmail, close };
+  const emailDailyCap =
+    config.email.dailyCap +
+    (ports.emailFallback && config.email.fallbackProvider ? config.email.fallbackDailyCap : 0);
+  return { config, ports, services, sendEmail, emailDailyCap, close };
 }
 
 export { AdapterError, AdapterRegistry, buildServices };

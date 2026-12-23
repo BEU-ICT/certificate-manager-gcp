@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components';
 import { expectNoA11yViolations } from '@/test/axe';
@@ -68,6 +68,8 @@ function renderPage(reference = REF) {
         <Route path="/admin/templates/:reference" element={<TemplateDetailPage />} />
       </Routes>
       <Location />
+      <Link to="/elsewhere">leave</Link>
+      <Link to={`/admin/templates/${reference}`}>return</Link>
     </ToastProvider>,
     { route: `/admin/templates/${reference}` },
   );
@@ -102,6 +104,20 @@ describe('TemplateDetailPage', () => {
     expect(writeText).toHaveBeenCalledWith(REF);
     await userEvent.click(button);
     expect(await screen.findByText('Could not copy to clipboard')).toBeInTheDocument();
+  });
+
+  it('refreshes the certificate count when the page is opened again', async () => {
+    let certificateCount = 3;
+    server.use(
+      ...lookups(),
+      http.get(DETAIL_URL, () => HttpResponse.json({ ...DETAIL, certificateCount })),
+    );
+    renderPage();
+    expect(await screen.findByText('3')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'leave' }));
+    certificateCount = 4;
+    await userEvent.click(screen.getByRole('link', { name: 'return' }));
+    expect(await screen.findByText('4')).toBeInTheDocument();
   });
 
   it('shows summary, files, count, immutability note and the new-version link; passes axe', async () => {

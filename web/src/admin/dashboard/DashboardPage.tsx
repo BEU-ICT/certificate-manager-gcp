@@ -1,28 +1,54 @@
+import {
+  Award,
+  Ban,
+  Building2,
+  CalendarClock,
+  CalendarDays,
+  CircleCheck,
+  Clock,
+  FileUp,
+  LayoutTemplate,
+  MailCheck,
+  MailMinus,
+  MailWarning,
+  Plus,
+  RefreshCw,
+  Upload,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { isApiError } from '@/api';
-import { Button, ErrorState, Skeleton } from '@/components';
+import { Button, buttonClass, ErrorState, Skeleton } from '@/components';
 import { errorMessage } from '@/i18n/errors';
-import { DEFAULT_LANGUAGE, isLanguage, type Language } from '@/i18n/language';
-import { formatNumber } from '@/lib/format';
+import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/language';
+import { calendarDay } from '@/lib/calendarDay';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { useAdminStats, useRefreshAdminStats } from './api';
 
 const EMAIL_STATUSES = ['pending', 'sent', 'failed', 'skipped'] as const;
 const DAY_MS = 86_400_000;
 
-const tileClass =
-  'flex flex-col gap-1 rounded-card border bg-surface p-4 hover:bg-surface-muted ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2';
-const actionClass =
-  'inline-flex min-h-11 items-center justify-center rounded-control border px-4 py-2 text-base font-medium';
+const ICONS = {
+  total: Award,
+  active: CircleCheck,
+  revoked: Ban,
+  issuedLast30Days: CalendarClock,
+  pending: Clock,
+  sent: MailCheck,
+  failed: MailWarning,
+  skipped: MailMinus,
+  organizations: Building2,
+  events: CalendarDays,
+  templates: LayoutTemplate,
+} satisfies Record<string, LucideIcon>;
 
-function formatDateTime(value: string, language: Language): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(value),
-  );
-}
+const tileClass =
+  'flex h-full items-start gap-3 rounded-card border bg-surface p-4 max-sm:flex-col max-sm:gap-2 max-sm:p-3 transition-colors hover:border-primary ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2';
 
 interface TileProps {
+  icon: LucideIcon;
   to: string;
   label: string;
   value: string;
@@ -30,17 +56,26 @@ interface TileProps {
   highlight?: boolean;
 }
 
-function Tile({ to, label, value, viewList, highlight = false }: TileProps) {
+function Tile({ icon: Icon, to, label, value, viewList, highlight = false }: TileProps) {
   return (
     <Link
       to={to}
       className={`${tileClass} ${highlight ? 'border-danger bg-danger-soft' : 'border-line'}`}
     >
-      <span className={`text-sm ${highlight ? 'font-semibold text-danger' : 'text-ink-muted'}`}>
-        {label}
-      </span>{' '}
-      <span className="text-3xl font-semibold text-ink">{value}</span>{' '}
-      <span className="sr-only">{viewList}</span>
+      <span
+        className={`inline-flex size-10 shrink-0 items-center justify-center rounded-control ${
+          highlight ? 'bg-surface text-danger' : 'bg-primary-soft text-primary'
+        }`}
+      >
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className={`text-sm ${highlight ? 'font-semibold text-danger' : 'text-ink-muted'}`}>
+          {label}
+        </span>{' '}
+        <span className="text-3xl font-semibold tabular-nums text-ink">{value}</span>{' '}
+        <span className="sr-only">{viewList}</span>
+      </span>
     </Link>
   );
 }
@@ -61,9 +96,7 @@ export default function DashboardPage() {
       : errorMessage(t, refreshError.code)
     : null;
 
-  const from = new Date(new Date(stats?.generatedAt ?? 0).getTime() - 30 * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
+  const from = calendarDay(new Date(new Date(stats?.generatedAt ?? 0).getTime() - 30 * DAY_MS));
   const certs = '/admin/certificates';
 
   // Literal keys so `i18n:check` can see every label.
@@ -92,6 +125,7 @@ export default function DashboardPage() {
     return (
       <li key={`${group}.${key}`}>
         <Tile
+          icon={ICONS[key]}
           to={to}
           label={label}
           value={num(value)}
@@ -116,7 +150,7 @@ export default function DashboardPage() {
       <div role="status" aria-busy="true" className="flex flex-col gap-6">
         <span className="sr-only">{t('dashboard.loading')}</span>
         {[4, 4, 3].map((n, i) => (
-          <div key={i} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div key={i} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             {Array.from({ length: n }, (_, j) => (
               <Skeleton key={j} className="h-24 w-full" />
             ))}
@@ -125,7 +159,7 @@ export default function DashboardPage() {
       </div>
     );
   } else {
-    const grid = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4';
+    const grid = 'grid grid-cols-2 gap-3 xl:grid-cols-4';
     body = (
       <div className="flex flex-col gap-6">
         <section aria-labelledby="dash-certs" className="flex flex-col gap-2">
@@ -184,6 +218,7 @@ export default function DashboardPage() {
           ) : null}
           <Button
             variant="secondary"
+            icon={RefreshCw}
             loading={refresh.isPending}
             disabled={!stats}
             onClick={() => refresh.mutate()}
@@ -196,22 +231,16 @@ export default function DashboardPage() {
         {refreshMessage}
       </p>
       <nav aria-label={t('dashboard.actions.title')} className="flex flex-wrap gap-2">
-        <Link
-          to="/admin/certificates/new"
-          className={`${actionClass} border-transparent bg-primary text-white hover:bg-primary-hover`}
-        >
+        <Link to="/admin/certificates/new" className={buttonClass()}>
+          <Plus aria-hidden="true" className="size-5 shrink-0" />
           {t('dashboard.actions.issue')}
         </Link>
-        <Link
-          to="/admin/import"
-          className={`${actionClass} border-line bg-surface text-ink hover:bg-surface-muted`}
-        >
+        <Link to="/admin/certificates/import" className={buttonClass('secondary')}>
+          <FileUp aria-hidden="true" className="size-5 shrink-0" />
           {t('dashboard.actions.import')}
         </Link>
-        <Link
-          to="/admin/templates/new"
-          className={`${actionClass} border-line bg-surface text-ink hover:bg-surface-muted`}
-        >
+        <Link to="/admin/templates/new" className={buttonClass('secondary')}>
+          <Upload aria-hidden="true" className="size-5 shrink-0" />
           {t('dashboard.actions.uploadTemplate')}
         </Link>
       </nav>
